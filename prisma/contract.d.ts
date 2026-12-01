@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'526dce4276d445cf9e5581cded472dba4e20a3d0c6e24b3a65e6a1c6cd37abdf'>;
+  StorageHashBase<'3f3c2e6b536a03ba726ccafb30b592afb6b2f051edf40b59c66df4fa8319e57d'>;
 export type ExecutionHash =
   ExecutionHashBase<'aee4e23accc40ed342ace4f78a8166df5fcaccb78ac80e6c3955d176c2863e74'>;
 export type ProfileHash =
@@ -2086,6 +2086,7 @@ export namespace Models {
     readonly [RelationKeys]?: 'twoFactor' | 'userSecurity';
   };
   export type public_User = {
+    clerkId: FieldOutputTypes['public']['User']['clerkId'];
     createdAt: FieldOutputTypes['public']['User']['createdAt'];
     email: FieldOutputTypes['public']['User']['email'];
     emailVerified: FieldOutputTypes['public']['User']['emailVerified'];
@@ -11971,6 +11972,12 @@ type ContractBase = Omit<
             };
             readonly users: {
               columns: {
+                readonly clerkId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly created_at: {
                   readonly dataType: 'pg/timestamptz';
                   readonly codecId: 'pg/timestamptz-date@1';
@@ -12058,6 +12065,7 @@ type ContractBase = Omit<
               };
               primaryKey: { readonly columns: readonly ['id']; readonly name: 'user_pkey' };
               uniques: readonly [
+                { readonly columns: readonly ['clerkId']; readonly name: 'user_clerkId_key' },
                 { readonly columns: readonly ['email']; readonly name: 'user_email_key' },
               ];
               indexes: readonly [];
@@ -21310,6 +21318,10 @@ type ContractBase = Omit<
           };
           readonly User: {
             readonly fields: {
+              readonly clerkId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly createdAt: {
                 readonly nullable: false;
                 readonly type: {
@@ -21768,6 +21780,7 @@ type ContractBase = Omit<
               readonly table: 'users';
               readonly namespaceId: 'public';
               readonly fields: {
+                readonly clerkId: { readonly column: 'clerkId' };
                 readonly createdAt: { readonly column: 'created_at' };
                 readonly email: { readonly column: 'email' };
                 readonly emailVerified: { readonly column: 'emailVerified' };

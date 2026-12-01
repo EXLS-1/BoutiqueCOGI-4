@@ -31,11 +31,11 @@ export default function Navbar() {
             COGI
           </span>
         </Link>
-        <div className="max-w-7xl mx-auto px-4 flex items-center justify-between gap-3 h-14 underlined">
+        <div className="max-w-7xl mx-auto px-4 flex items-center justify-between gap-3 h-14 text-underlined">
           <div className="hidden md:flex items-center gap-6 text-sm font-medium text-cyan-400">
             <Link
               href="/"
-              className="hover:text-primary transition-colors"
+              className="hover:text-red-500 hover:text-underlined transition-colors"
             >
               Recherche
             </Link>
@@ -43,7 +43,7 @@ export default function Navbar() {
           <div className="hidden md:flex items-center gap-6 text-sm font-medium text-cyan-400">
             <Link
               href="/"
-              className="hover:text-primary transition-colors"
+              className="hover:text-red-500 hover:text-underlined transition-colors"
             >
               Devise
             </Link>
@@ -51,7 +51,7 @@ export default function Navbar() {
           <div className="hidden md:flex items-center gap-6 text-sm font-medium text-cyan-400">
             <Link
               href="/"
-              className="hover:text-primary transition-colors"
+              className="hover:text-red-500 hover:text-underlined transition-colors"
             >
               Favori
             </Link>
@@ -59,7 +59,7 @@ export default function Navbar() {
           <div className="hidden md:flex items-center gap-6 text-sm font-medium text-cyan-400">
             <Link
               href="/"
-              className="hover:text-primary transition-colors"
+              className="hover:text-red-500 hover:text-underlined transition-colors"
             >
               Panier
             </Link>
@@ -68,8 +68,8 @@ export default function Navbar() {
         <div className="flex items-center gap-3 text-cyan-400">
           <Show when="signed-in">
             <Link
-              href="/account"
-              className="text-sm font-medium text-foreground hover:text-primary transition-colors"
+              href="/profile"
+              className="text-sm font-medium text-cyan-400 hover:text-red-500 hover:text-underlined transition-colors"
             >
               Mon compte
             </Link>

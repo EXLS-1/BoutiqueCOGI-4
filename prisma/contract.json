@@ -13111,6 +13111,13 @@
           },
           "User": {
             "fields": {
+              "clerkId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "createdAt": {
                 "nullable": false,
                 "type": {
@@ -13741,6 +13748,9 @@
             },
             "storage": {
               "fields": {
+                "clerkId": {
+                  "column": "clerkId"
+                },
                 "createdAt": {
                   "column": "created_at"
                 },
@@ -27541,6 +27551,11 @@
             },
             "users": {
               "columns": {
+                "clerkId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "created_at": {
                   "codecId": "pg/timestamptz-date@1",
                   "dataType": "pg/timestamptz",
@@ -27649,6 +27664,12 @@
                 "name": "user_pkey"
               },
               "uniques": [
+                {
+                  "columns": [
+                    "clerkId"
+                  ],
+                  "name": "user_clerkId_key"
+                },
                 {
                   "columns": [
                     "email"
@@ -28809,7 +28830,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "526dce4276d445cf9e5581cded472dba4e20a3d0c6e24b3a65e6a1c6cd37abdf"
+    "storageHash": "3f3c2e6b536a03ba726ccafb30b592afb6b2f051edf40b59c66df4fa8319e57d"
   },
   "execution": {
     "executionHash": "aee4e23accc40ed342ace4f78a8166df5fcaccb78ac80e6c3955d176c2863e74",

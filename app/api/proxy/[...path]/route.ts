@@ -1,3 +1,5 @@
+// app/api/proxy/[...path]/route.ts
+
 import { auth } from "@clerk/nextjs/server";
 import { NextRequest, NextResponse } from "next/server";
 

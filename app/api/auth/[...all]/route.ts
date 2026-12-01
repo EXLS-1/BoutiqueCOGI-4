@@ -1,6 +1,6 @@
 import { auth } from "@clerk/nextjs/server";
 
-export const GET = async (request: Request) => {
+export const GET = async () => {
   const { userId } = await auth();
   if (!userId) {
     return new Response(JSON.stringify({ error: "Non authentifié" }), {

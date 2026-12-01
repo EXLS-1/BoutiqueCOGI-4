@@ -29,6 +29,7 @@ namespace public {
   
   model User {
     id                Uuid                @id(map: "user_pkey") @onCreate(uuid(7))
+    clerkId           String?             @unique(map: "user_clerkId_key")
     email             String              @unique(map: "user_email_key")
     username          String?
     emailVerified     Boolean             @default(false)

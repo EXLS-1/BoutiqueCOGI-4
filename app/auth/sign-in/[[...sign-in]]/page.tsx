@@ -1,3 +1,5 @@
+// app/auth/sign-in/[[...sign-in]]/page.tsx
+
 "use client";
 
 import { SignIn } from "@clerk/nextjs";
