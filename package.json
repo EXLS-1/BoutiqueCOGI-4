@@ -1,6 +1,6 @@
 {
   "name": "BOUTIQUE_COGI",
-  "version": "0.1.16",
+  "version": "0.1.17",
   "private": true,
   "packageManager": "npm@10.9.3",
   "type": "module",
@@ -15,6 +15,7 @@
     "db:init": "prisma db init",
     "db:update": "prisma db update",
     "db:verify": "prisma db verify",
+    "provision": "tsx scripts/provisioning-admin/index.ts",
     "deploy": "npm run build && npm run composer:deploy",
     "dev:composer": "npm run build && npm run composer:dev",
     "skills:sync": "prisma skills sync || exit 0"

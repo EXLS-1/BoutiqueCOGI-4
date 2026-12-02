@@ -10,6 +10,8 @@ import {
   SignUpButton,
   useAuth,
 } from "@clerk/nextjs";
+import { LogIn, UserPlus } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 /**
  * Barre de navigation atomique et réutilisable avec Clerk.
@@ -24,8 +26,8 @@ export default function Navbar() {
   }
 
   return (
-    <nav className="sticky top-0 z-50 h-14 border-b border-cyan-200 bg-cyan-100 backdrop-blur-lg">
-      <div className="max-w-7xl mx-auto px-4 flex items-center justify-between h-16">
+    <nav className="h-14 border-b border-cyan-200 bg-cyan-100 backdrop-blur-lg">
+      <div className="mx-auto flex h-full max-w-7xl items-center justify-between px-4">
         <Link href="/" className="flex items-center gap-2">
           <span className="font-playfair font-bold text-3xl text-red-500 hover:text-cyan-400 transition-colors">
             COGI
@@ -87,8 +89,21 @@ export default function Navbar() {
             />
           </Show>
           <Show when="signed-out">
-            <SignInButton mode="redirect" />
-            <SignUpButton mode="redirect" />
+            <SignUpButton mode="redirect">
+              <Button className="border border-cyan-400 bg-white text-cyan-400 shadow-sm transition-all duration-300 hover:border-rose-500 hover:bg-rose-500 hover:text-white active:scale-95">
+                <UserPlus aria-hidden="true" className="h-4 w-4" />
+                <span className="font-semibold">S&apos;inscrire</span>
+              </Button>
+            </SignUpButton>
+            <SignInButton mode="redirect">
+              <Button
+                variant="ghost"
+                className="bg-cyan-400 text-white shadow-sm transition-all duration-300 hover:bg-rose-500 active:scale-95"
+              >
+                <LogIn aria-hidden="true" className="h-4 w-4" />
+                <span className="font-medium">Se connecter</span>
+              </Button>
+            </SignInButton>
           </Show>
         </div>
       </div>

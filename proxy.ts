@@ -7,6 +7,8 @@ const isPublicRoute = createRouteMatcher([
   "/auth/sign-in(.*)",
   "/auth/signup(.*)",
   "/auth/sign-up(.*)",
+  "/auth/forgot-password(.*)",
+  "/auth/updated-password(.*)",
   "/sign-in(.*)",
   "/api/webhooks/clerk(.*)",
 ]);

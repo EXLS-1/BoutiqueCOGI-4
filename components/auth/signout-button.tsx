@@ -3,7 +3,7 @@
 "use client";
 
 import * as React from "react";
-import { useUser } from "@clerk/nextjs";
+import { useClerk, useUser } from "@clerk/nextjs";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
 
@@ -24,7 +24,8 @@ export function SignOutButton({
   disabled,
   ...props
 }: SignOutButtonProps) {
-  const { isLoaded, isSignedIn, user, signOut } = useUser();
+  const { isLoaded, isSignedIn } = useUser();
+  const { signOut } = useClerk();
 
   if (!isLoaded) {
     return null;
@@ -32,7 +33,7 @@ export function SignOutButton({
 
   const handleClick = async () => {
     if (!disabled && isSignedIn) {
-      await signOut();
+      await signOut({ redirectUrl: "/" });
     }
   };
 
