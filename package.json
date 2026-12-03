@@ -1,6 +1,6 @@
 {
   "name": "BOUTIQUE_COGI",
-  "version": "0.1.17",
+  "version": "0.1.18",
   "private": true,
   "packageManager": "npm@10.9.3",
   "type": "module",
@@ -36,6 +36,7 @@
     "cn": "^0.5.2",
     "dotenv": "^18.0.10",
     "gray-matter": "^4.0.3",
+    "ioredis": "^5.11.1",
     "lucide-react": "latest",
     "next": "16.4.6",
     "next-themes": "^0.4.6",

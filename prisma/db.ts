@@ -32,6 +32,8 @@ const globalForDb = globalThis as unknown as {
   db?: ReturnType<typeof postgres<Contract>>;
 };
 
+export const contract = contractFromJson<Contract>(contractJson);
+
 function createDb(): ReturnType<typeof postgres<Contract>> {
   const url = process.env.DATABASE_URL;
   if (!url) {
@@ -39,7 +41,6 @@ function createDb(): ReturnType<typeof postgres<Contract>> {
   }
 
   ensureNodeExtraCaCerts();
-  const contract = contractFromJson(contractJson);
   return postgres({ contract, url }) as unknown as ReturnType<typeof postgres<Contract>>;
 }
 

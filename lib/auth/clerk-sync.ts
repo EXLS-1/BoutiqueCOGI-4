@@ -1,4 +1,6 @@
 // lib/auth/clerk-sync.ts
+// Ce fichier contient des fonctions utilitaires pour synchroniser les utilisateurs entre Clerk et la base de données interne.
+
 import { db } from "@/prisma/db";
 import { ROLES, tryParseRole, type Role } from "@/lib/rbac/rbac";
 
@@ -60,9 +62,7 @@ export function toSyncedUserDTO(
 }
 
 export async function findUserByClerkId(clerkId: string): Promise<DbUserRow | null> {
-  const user = await db.users.findUnique({
-    where: { clerkId },
-  });
+  const user = await db.orm.public.User.where({ clerkId }).first();
   return (user as DbUserRow | null) ?? null;
 }
 
@@ -76,46 +76,36 @@ export async function upsertUserFromClerk(params: {
   const existingByClerk = await findUserByClerkId(params.clerkId);
 
   if (existingByClerk) {
-    const updated = await db.users.update({
-      where: { id: existingByClerk.id },
-      data: {
+    const updated = await db.orm.public.User.where({ id: existingByClerk.id }).update({
         email: params.email || existingByClerk.email,
         name: existingByClerk.name || params.name,
         image: existingByClerk.image || params.avatar || null,
         emailVerified: params.emailVerified ?? existingByClerk.emailVerified,
-      },
     });
     return toSyncedUserDTO(updated as DbUserRow);
   }
 
   if (params.email) {
-    const existingByEmail = (await db.users.findUnique({
-      where: { email: params.email },
-    })) as DbUserRow | null;
+    const existingByEmail = (await db.orm.public.User.where({ email: params.email }).first()) as DbUserRow | null;
 
     if (existingByEmail) {
-      const linked = await db.users.update({
-        where: { id: existingByEmail.id },
-        data: {
+      const linked = await db.orm.public.User.where({ id: existingByEmail.id }).update({
           clerkId: params.clerkId,
           name: existingByEmail.name || params.name,
           image: existingByEmail.image || params.avatar || null,
           emailVerified: params.emailVerified ?? existingByEmail.emailVerified,
-        },
       });
       return toSyncedUserDTO(linked as DbUserRow);
     }
   }
 
-  const created = await db.users.create({
-    data: {
-      clerkId: params.clerkId,
-      email: params.email,
-      name: params.name,
-      image: params.avatar || null,
-      emailVerified: params.emailVerified ?? false,
-      role: ROLES.USER,
-    },
+  const created = await db.orm.public.User.create({
+    clerkId: params.clerkId,
+    email: params.email,
+    name: params.name,
+    image: params.avatar || null,
+    emailVerified: params.emailVerified ?? false,
+    role: ROLES.USER,
   });
 
   return toSyncedUserDTO(created as DbUserRow);
@@ -128,10 +118,7 @@ export async function updateUserNameInDb(
   const existing = await findUserByClerkId(clerkId);
   if (!existing) return null;
 
-  const updated = await db.users.update({
-    where: { id: existing.id },
-    data: { name },
-  });
+  const updated = await db.orm.public.User.where({ id: existing.id }).update({ name });
 
   return toSyncedUserDTO(updated as DbUserRow);
 }
@@ -140,8 +127,5 @@ export async function archiveUserByClerkId(clerkId: string): Promise<void> {
   const existing = await findUserByClerkId(clerkId);
   if (!existing) return;
 
-  await db.users.update({
-    where: { id: existing.id },
-    data: { status: "ARCHIVED" },
-  });
+  await db.orm.public.User.where({ id: existing.id }).update({ status: "ARCHIVED" });
 }

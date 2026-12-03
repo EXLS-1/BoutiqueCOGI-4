@@ -2,7 +2,14 @@ import "server-only";
 
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { db } from "@/prisma/db";
-import { ROLES, ROLE_LEVELS, canAssignRole, canManageRole, type Role } from "@/lib/rbac/rbac";
+import {
+  ROLES,
+  ROLE_LEVELS,
+  canAssignRole,
+  canManageRole,
+  tryParseRole,
+  type Role,
+} from "@/lib/rbac/rbac";
 import { hasPermission, type PermissionCode } from "@/lib/rbac/rbac-permissions";
 import type { AdminActorDTO, AdminActorRole } from "@/components/admin/role/types";
 
@@ -80,7 +87,13 @@ export async function resolveAdminRoleActor(): Promise<AdminAuthOutcome> {
       };
     }
 
-    if (assignment?.isBlocked) {
+    // SUPER_ADMIN est un rôle protégé porté par User.role. Une ancienne
+    // RoleAssignment (par exemple créée avant la promotion du compte) ne doit
+    // jamais pouvoir rétrograder ou bloquer ce compte par effet de bord.
+    const persistedUserRole = tryParseRole(dbUser.role);
+    const isProtectedSuperAdmin = persistedUserRole === ROLES.SUPER_ADMIN;
+
+    if (!isProtectedSuperAdmin && assignment?.isBlocked) {
       const stillBlocked =
         !assignment.blockedUntil || assignment.blockedUntil.getTime() > Date.now();
       if (stillBlocked) {
@@ -91,14 +104,18 @@ export async function resolveAdminRoleActor(): Promise<AdminAuthOutcome> {
       }
     }
 
-    if (assignment?.roleConfig && !assignment.roleConfig.isActive) {
+    if (!isProtectedSuperAdmin && assignment?.roleConfig && !assignment.roleConfig.isActive) {
       return {
         status: "blocked",
         reason: assignment.roleConfig.blockedReason ?? "Votre rôle est temporairement désactivé.",
       };
     }
 
-    const effectiveRole = (assignment?.roleConfig?.role ?? dbUser.role) as Role;
+    const effectiveRole = (
+      isProtectedSuperAdmin
+        ? ROLES.SUPER_ADMIN
+        : assignment?.roleConfig?.role ?? persistedUserRole ?? ROLES.GUEST
+    ) as Role;
 
     if (effectiveRole !== ROLES.SUPER_ADMIN && effectiveRole !== ROLES.ADMIN) {
       return {

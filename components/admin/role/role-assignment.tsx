@@ -39,7 +39,7 @@ import {
   blockRoleAssignmentAction,
   unblockRoleAssignmentAction,
   verifyRoleAssignmentAction,
-} from "@/app/roles/admin/role/actions";
+} from "@/app/roles/admin/admin-role/actions";
 import {
   ActionFeedbackBanner,
   DateCell,

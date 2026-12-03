@@ -9,8 +9,9 @@ import {
   SignInButton,
   SignUpButton,
   useAuth,
+  useUser,
 } from "@clerk/nextjs";
-import { LogIn, UserPlus } from "lucide-react";
+import { LogIn, UserPlus, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 /**
@@ -20,10 +21,17 @@ import { Button } from "@/components/ui/button";
  */
 export default function Navbar() {
   const { isLoaded } = useAuth();
+  const { user } = useUser();
 
   if (!isLoaded) {
     return null;
   }
+
+  const userName =
+    user?.fullName ||
+    user?.username ||
+    user?.primaryEmailAddress?.emailAddress ||
+    "Mon compte";
 
   return (
     <nav className="h-14 border-b border-cyan-200 bg-cyan-100 backdrop-blur-lg">
@@ -73,9 +81,10 @@ export default function Navbar() {
               href="/profile"
               className="text-sm font-medium text-cyan-400 hover:text-red-500 hover:text-underlined transition-colors"
             >
-              Mon compte
+              {userName}
             </Link>
             <UserButton
+              showName={false}
               appearance={{
                 elements: {
                   dropdownMenu: "border border-background/50 bg-background",
@@ -86,7 +95,15 @@ export default function Navbar() {
                   userButtonAvatar: "h-8 w-8 rounded-full",
                 },
               }}
-            />
+            >
+              <UserButton.MenuItems>
+                <UserButton.Link
+                  label="Mon compte"
+                  labelIcon={<UserRound aria-hidden="true" className="h-4 w-4" />}
+                  href="/profile"
+                />
+              </UserButton.MenuItems>
+            </UserButton>
           </Show>
           <Show when="signed-out">
             <SignUpButton mode="redirect">

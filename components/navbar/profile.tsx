@@ -1,4 +1,5 @@
 // components/navbar/profile.tsx
+
 "use client";
 
 import { useState, type FormEvent } from "react";
