@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
-import { getBaseConfig, UserRole } from "@/scripts/provisioning-admin/config";
+import { getBaseConfig, getSupabaseConfig, UserRole } from "@/scripts/provisioning-admin/config";
 import { parseBatchEnvJson, isValidEmail, validatePassword } from "@/scripts/provisioning-admin/validation";
 import { getSupabaseUser, listAllUsers, requestAdminApi, SupabaseUser } from "@/scripts/provisioning-admin/supabase-admin";
 import { getDatabaseClient, acquireAdvisoryLock, releaseAdvisoryLock } from "@/scripts/provisioning-admin/database";
@@ -89,6 +89,7 @@ export async function runStaffProvisioning() {
     }
 
     const env = getBaseConfig();
+    const supabase = getSupabaseConfig();
     const db = getDatabaseClient(env.databaseUrl);
     let lockAcquired = false;
 
@@ -97,7 +98,7 @@ export async function runStaffProvisioning() {
         lockAcquired = true;
         console.log("🔒 Verrou exclusif de base de données acquis.");
 
-        const authUsers = await listAllUsers(env.supabaseUrl, env.serviceRoleKey);
+        const authUsers = await listAllUsers(supabase.supabaseUrl, supabase.serviceRoleKey);
         const authUserMap = new Map<string, SupabaseUser>();
         for (const u of authUsers) {
             if (u.email) authUserMap.set(u.email.toLowerCase(), u);
@@ -140,8 +141,8 @@ export async function runStaffProvisioning() {
 
             // 2.1 Mutation Supabase Auth
             if (!authUser) {
-                const createEndpoint = new URL("/auth/v1/admin/users", env.supabaseUrl);
-                const createResult = await requestAdminApi<unknown>(createEndpoint, env.serviceRoleKey, {
+                const createEndpoint = new URL("/auth/v1/admin/users", supabase.supabaseUrl);
+                const createResult = await requestAdminApi<unknown>(createEndpoint, supabase.serviceRoleKey, {
                     method: "POST",
                     body: JSON.stringify({
                         email: acc.email,
@@ -160,8 +161,8 @@ export async function runStaffProvisioning() {
                 authUserMap.set(acc.email, created);
                 console.log(`  ✓ [Auth] Compte créé avec succès.`);
             } else {
-                const updateEndpoint = new URL(`/auth/v1/admin/users/${authUser.id}`, env.supabaseUrl);
-                const updateResult = await requestAdminApi<unknown>(updateEndpoint, env.serviceRoleKey, {
+                const updateEndpoint = new URL(`/auth/v1/admin/users/${authUser.id}`, supabase.supabaseUrl);
+                const updateResult = await requestAdminApi<unknown>(updateEndpoint, supabase.serviceRoleKey, {
                     method: "PUT",
                     body: JSON.stringify({
                         app_metadata: { ...authUser.app_metadata, role: acc.role },

@@ -43,8 +43,6 @@ import {
   isRestrictionEnabled,
   getNumericRestriction,
   isAdminOrSuperAdmin,
-  // Cache
-  invalidateRBACCache,
   // Client helpers
   getClientPermissions,
   getClientRestrictions,
@@ -1156,7 +1154,6 @@ export {
   isAdminOrSuperAdmin,
   getClientPermissions,
   getClientRestrictions,
-  invalidateRBACCache,
 };
 
 export type { Role, PermissionCode, Restriction, ToggleState };

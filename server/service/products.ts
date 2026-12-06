@@ -1,6 +1,7 @@
 import "server-only";
 
 import { db } from "@/prisma/db";
+import type { CurrencyCode } from "@/lib/utils/currency";
 import {
   getAvailableQuantity,
   isCurrentProductPrice,
@@ -30,14 +31,14 @@ function toAttributes(value: unknown): Record<string, string> {
 
 function getCurrentPrices(
   prices: Array<{
-    currency: string;
+    currency: CurrencyCode;
     amount: unknown;
     country: string | null;
     region: string | null;
     startsAt: Date | null;
     endsAt: Date | null;
   }>,
-  currency: string,
+  currency: CurrencyCode,
   now: Date,
 ): PublicProductPrice[] {
   const currentByMarket = new Map<string, PublicProductPrice>();

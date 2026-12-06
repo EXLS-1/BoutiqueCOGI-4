@@ -1,13 +1,10 @@
 ﻿// lib/cache/cacheConsumer.ts
 
-import { prisma } from "@/lib/prisma";
+import { db } from "@/prisma/db";
 import type Redis from "ioredis";
 import { getRedisClient, isRedisConfigured } from "@/lib/redis/redis";
 
-// ─── Lazy Redis resolution ───
-// `@/lib/redis` does not exist in this tree; resolve ioredis lazily so the
-// module still typechecks when Redis is not configured (build/CI) and connects
-// only when the consumer actually runs.
+// Resolve Redis only when the consumer runs, not during module initialization.
 async function resolveRedisClient(): Promise<Redis> {
   if (!isRedisConfigured()) {
     throw new Error("[CacheConsumer] Redis is not configured.");
@@ -304,12 +301,14 @@ export class CacheConsumer {
     // On filtre sur les catégories navigables et non supprimées ; catalogId est
     // conservé pour la corrélation logs/metrics.
     try {
-      await prisma.category.findMany({
-        where: { isNavigable: true, deletedAt: null },
-        orderBy: { displayOrder: "asc" },
-        take: 50,
-        select: { id: true },
-      });
+      await db.orm.public.Category.where({
+        isNavigable: true,
+        deletedAt: null,
+      })
+        .orderBy((category) => category.displayOrder.asc())
+        .limit(50)
+        .select("id")
+        .all();
     } catch (error) {
       console.warn(`[CacheConsumer] Category tree rebuild skipped for ${catalogId}:`, error);
     }

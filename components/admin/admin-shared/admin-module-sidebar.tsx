@@ -11,10 +11,9 @@
 
 import Link from "next/link";
 import { Shield } from "lucide-react";
-
 import { SignOutButton } from "@/components/auth/signout-button";
-import type { AdminModuleGroup } from "@/lib/constants/admin-navigation";
-import { cn } from "@/lib/utils/cn";
+import type { AdminModuleGroup } from "@/components/admin/admin-shared/admin-constant-nav";
+import { cn } from "@/components/ui/cn";
 
 /** Identité minimale de la session RBAC affichée dans l'en-tête. */
 export type AdminModuleSidebarSession = {
@@ -40,7 +39,7 @@ export type AdminModuleSidebarProps = {
 export function AdminModuleSidebar({
   groups,
   activeGroupId,
-  basePath = "/admin",
+  basePath = "/roles/admin",
   session,
 }: AdminModuleSidebarProps) {
   return (

@@ -1,3 +1,5 @@
+import type { CurrencyCode } from "@/lib/utils/currency";
+
 export interface ProductPublicationReadiness {
   status: string;
   name: string;
@@ -49,14 +51,14 @@ export function getAvailableQuantity(
 
 export function isCurrentProductPrice(
   price: {
-    currency: string;
+    currency: CurrencyCode;
     amount: unknown;
     country: string | null;
     region: string | null;
     startsAt: Date | null;
     endsAt: Date | null;
   },
-  currency: string,
+  currency: CurrencyCode,
   now: Date,
 ): boolean {
   const amount = Number(price.amount);

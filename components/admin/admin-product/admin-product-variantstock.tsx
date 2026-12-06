@@ -1,5 +1,4 @@
 import { db } from "@/prisma/db";
-import { useState, useEffect } from "react";
 
 interface VariantStockRow {
   id: string;
@@ -12,37 +11,36 @@ interface VariantStockRow {
   updatedBy: string;
   createdAt: string;
   updatedAt: string;
-  deletedAt: string;
-  deletedBy: string;
 }
 
-export const AdminProductVariantStock = ({ variantId }: { variantId: string }) => {
-  const [stocks, setStocks] = useState<VariantStockRow[]>([]);
+export const AdminProductVariantStock = async ({
+  variantId,
+}: {
+  variantId?: string;
+}) => {
+  if (variantId === "") {
+    throw new Error("L'identifiant de variante ne peut pas être vide.");
+  }
 
-  useEffect(() => {
-    db.orm.public.VariantStock.findMany({
-      where: { variantId },
-      include: { warehouse: true },
-      orderBy: { createdAt: "desc" },
-    }).then((data) => {
-      setStocks(
-        data.map((s) => ({
-          id: s.id,
-          warehouse: s.warehouse?.name || "—",
-          quantity: s.quantity,
-          reserved: s.reserved,
-          available: (s.quantity || 0) - (s.reserved || 0),
-          alertThreshold: s.alertThreshold,
-          lastMovementAt: s.lastMovementAt?.toISOString() || "",
-          updatedBy: s.updatedBy?.email || "—",
-          createdAt: s.createdAt.toISOString(),
-          updatedAt: s.updatedAt.toISOString(),
-          deletedAt: s.deletedAt?.toISOString() || "—",
-          deletedBy: s.deletedBy?.email || "—",
-        }))
-      );
-    });
-  }, [variantId]);
+  const query = db.orm.public.VariantStock
+    .include("warehouse")
+    .include("updater")
+    .orderBy((stock) => stock.createdAt.desc());
+  const data = variantId
+    ? await query.where({ variantId }).all()
+    : await query.all();
+  const stocks: VariantStockRow[] = data.map((s) => ({
+    id: s.id,
+    warehouse: s.warehouse?.name || "—",
+    quantity: s.quantity,
+    reserved: s.reserved,
+    available: (s.quantity || 0) - (s.reserved || 0),
+    alertThreshold: s.alertThreshold,
+    lastMovementAt: s.lastMovementAt.toISOString(),
+    updatedBy: s.updater?.email || "—",
+    createdAt: s.createdAt.toISOString(),
+    updatedAt: s.updatedAt.toISOString(),
+  }));
 
   return (
     <div className="space-y-4">
@@ -61,8 +59,6 @@ export const AdminProductVariantStock = ({ variantId }: { variantId: string }) =
                 <th className="text-left font-medium">Updated By</th>
                 <th className="text-left font-medium">Created At</th>
                 <th className="text-left font-medium">Updated At</th>
-                <th className="text-left font-medium">Deleted At</th>
-                <th className="text-left font-medium">Deleted By</th>
                 <th className="text-left font-medium">Actions</th>
               </tr>
             </thead>
@@ -78,8 +74,6 @@ export const AdminProductVariantStock = ({ variantId }: { variantId: string }) =
                   <td>{row.updatedBy}</td>
                   <td>{new Date(row.createdAt).toLocaleDateString()}</td>
                   <td>{new Date(row.updatedAt).toLocaleDateString()}</td>
-                  <td>{row.deletedAt === "—" ? "—" : new Date(row.deletedAt).toLocaleDateString()}</td>
-                  <td>{row.deletedBy}</td>
                   <td>
                     <div className="flex gap-2">
                       <button className="btn btn-sm btn-ghost">Voir</button>

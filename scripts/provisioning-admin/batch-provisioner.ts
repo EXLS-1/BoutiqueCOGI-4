@@ -45,7 +45,10 @@ export async function runProvisioning() {
         .where({ role })
         .select("id", "email")
         .all();
-      if (roleProfiles.some((profile) => profile.email.trim().toLowerCase() !== email)) {
+      if (roleProfiles.some((profile) =>
+        typeof profile.email !== "string" ||
+        profile.email.trim().toLowerCase() !== email
+      )) {
         throw new Error(`Un autre ${role} existe deja dans PostgreSQL.`);
       }
 

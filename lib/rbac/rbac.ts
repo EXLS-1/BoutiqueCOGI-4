@@ -12,9 +12,6 @@
 // RESTRICTIONS
 // ─────────────────────────────────────────────────────────────
 
-// Redis client for cache invalidation
-import { getRedisClient } from "@/lib/redis/redis";
-
 // Restriction codes follow the pattern "resource:action"
 // These are the complete list of restriction codes used in the system
 export const RESTRICTIONS = [
@@ -423,16 +420,3 @@ export function hasAnyPermission(role: Role, permissions: PermissionCode[]): boo
 
 /** Vérifie si une restriction est activée. */
 /** Checks if a restriction is enabled for a given role. */
-/** Invalide le cache RBAC. */
-export function invalidateRBACCache() {
-  
-  const redis = getRedisClient();
-  if (!redis) {
-    return;
-  }
-
-  // Invalidate RBAC-related cache keys
-  // Note: Redis SCAN with pattern is used instead of KEYS for performance
-  // In a production system, you might want to use specific key patterns
-  // or a cache invalidation strategy that matches your setup
-}

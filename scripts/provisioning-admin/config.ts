@@ -41,3 +41,31 @@ export function getBaseConfig() {
     clerkSecretKey: clerkSecretKey!,
   };
 }
+
+export function getSupabaseConfig() {
+  const supabaseUrl = process.env.SUPABASE_URL?.trim();
+  const serviceRoleKey =
+    process.env.SUPABASE_SECRET_KEY?.trim() ||
+    process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  const missing = [
+    !supabaseUrl && "SUPABASE_URL",
+    !serviceRoleKey && "SUPABASE_SECRET_KEY (ou SUPABASE_SERVICE_ROLE_KEY)",
+  ].filter((key): key is string => typeof key === "string");
+
+  if (missing.length > 0) {
+    throw new Error(`Variables d'environnement manquantes : ${missing.join(", ")}`);
+  }
+
+  let parsedUrl: URL;
+  try {
+    parsedUrl = new URL(supabaseUrl!);
+  } catch {
+    throw new Error("SUPABASE_URL doit être une URL valide.");
+  }
+
+  if (parsedUrl.protocol !== "https:" && parsedUrl.hostname !== "localhost") {
+    throw new Error("SUPABASE_URL doit utiliser HTTPS.");
+  }
+
+  return { supabaseUrl: parsedUrl, serviceRoleKey: serviceRoleKey! };
+}

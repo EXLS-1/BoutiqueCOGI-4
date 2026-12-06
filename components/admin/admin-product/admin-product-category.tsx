@@ -1,17 +1,12 @@
 import { db } from "@/prisma/db";
 
 /** Tableau dynamique recapitulant les différents groupes de categories de product-variant */
-export const AdminProductCategory = () => {
+export const AdminProductCategory = async () => {
   // Chargement des catégories avec le compte de produits associés
-  const categories = await db.orm.public.Category.findMany({
-    include: {
-      products: true,
-      _count: {
-        select: { products: true },
-      },
-    },
-    orderBy: { name: "asc" },
-  });
+  const categories = await db.orm.public.Category
+    .include("products")
+    .orderBy((category) => category.name.asc())
+    .all();
 
   return (
     <div className="space-y-4">
@@ -30,7 +25,7 @@ export const AdminProductCategory = () => {
             {categories.map((cat) => (
               <tr key={cat.id} className="hover:bg-muted">
                 <td>{cat.name}</td>
-                <td>{cat._count.products}</td>
+                <td>{cat.products.length}</td>
                 <td>
                   <div className="flex gap-2">
                     <button className="btn btn-sm btn-ghost">Voir détails</button>

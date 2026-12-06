@@ -1,43 +1,20 @@
 import { db } from "@/prisma/db";
-import { useState } from "react";
+import { CURRENCY_CODES } from "@/lib/utils/currency";
 
-interface ProductPriceFormValues {
-  currency: string;
-  amount: number;
-  compareAtPrice?: number | null;
-  country: string;
-  region: string;
-  startsAt: Date;
-  endsAt: Date;
-}
-
-export const AdminProductProductPrice = ({ variantId }: { variantId: string }) => {
-  const [form, setForm] = useState<ProductPriceFormValues>({
-    currency: "USD",
-    amount: 0,
-    compareAtPrice: null,
-    country: "",
-    region: "",
-    startsAt: new Date(),
-    endsAt: new Date(),
-  });
-
-  const priceData = await db.orm.public.ProductPrice.findFirst({
-    where: { variantId },
-    include: { variant: { include: { product: true } } },
-  });
-
-  if (priceData) {
-    setForm({
-      currency: priceData.currency,
-      amount: priceData.amount,
-      compareAtPrice: priceData.compareAtPrice,
-      country: priceData.country,
-      region: priceData.region,
-      startsAt: priceData.startsAt,
-      endsAt: priceData.endsAt,
-    });
-  }
+export const AdminProductProductPrice = async ({
+  variantId,
+}: {
+  variantId?: string;
+}) => {
+  const variant = variantId
+    ? await db.orm.public.ProductVariant.where({ id: variantId }).first()
+    : null;
+  const priceData = variant
+    ? await db.orm.public.ProductPrice
+        .where({ productId: variant.productId })
+        .first()
+    : null;
+  const defaultDate = new Date().toISOString().slice(0, 10);
 
   return (
     <div className="space-y-4">
@@ -45,36 +22,37 @@ export const AdminProductProductPrice = ({ variantId }: { variantId: string }) =
       <form className="grid grid-cols-2 gap-4 p-4 border rounded-md bg-card">
         <div>
           <label className="label">Currency</label>
-          <select>
-            <option value="USD">USD $</option>
-            <option value="EUR">EUR €</option>
-            <option value="CAD">CAD $</option>
-            <option value="GBP">GBP £</option>
+          <select defaultValue={priceData?.currency ?? "USD"}>
+            {CURRENCY_CODES.map((currency) => (
+              <option key={currency} value={currency}>
+                {currency}
+              </option>
+            ))}
           </select>
         </div>
         <div>
           <label className="label">Amount</label>
-          <input type="number" step="0.01" className="input input-bordered" defaultValue={form.amount} />
+          <input type="number" step="0.01" className="input input-bordered" defaultValue={priceData ? Number(priceData.amount) : 0} />
         </div>
         <div>
           <label className="label">Compare At Price</label>
-          <input type="number" step="0.01" className="input input-bordered" defaultValue={form.compareAtPrice ?? ""} />
+          <input type="number" step="0.01" className="input input-bordered" defaultValue={priceData?.compareAtPrice ?? ""} />
         </div>
         <div>
           <label className="label">Country</label>
-          <input type="text" className="input input-bordered" defaultValue={form.country} />
+          <input type="text" className="input input-bordered" defaultValue={priceData?.country ?? ""} />
         </div>
         <div>
           <label className="label">Region</label>
-          <input type="text" className="input input-bordered" defaultValue={form.region} />
+          <input type="text" className="input input-bordered" defaultValue={priceData?.region ?? ""} />
         </div>
         <div>
           <label className="label">Date de début</label>
-          <input type="date" className="input input-bordered" defaultValue={form.startsAt.toISOString().split("T")[0]} />
+          <input type="date" className="input input-bordered" defaultValue={priceData?.startsAt?.toISOString().slice(0, 10) ?? defaultDate} />
         </div>
         <div>
           <label className="label">Date de fin</label>
-          <input type="date" className="input input-bordered" defaultValue={form.endsAt.toISOString().split("T")[0]} />
+          <input type="date" className="input input-bordered" defaultValue={priceData?.endsAt?.toISOString().slice(0, 10) ?? defaultDate} />
         </div>
         <div>
           <button type="submit" className="btn btn-primary w-full">Enregistrer le prix</button>
@@ -96,15 +74,15 @@ export const AdminProductProductPrice = ({ variantId }: { variantId: string }) =
           </thead>
           <tbody>
             <tr key={priceData.id} className="hover:bg-muted">
-              <td>{priceData.variant?.sku || "N/A"}</td>
+              <td>{variant?.sku || "N/A"}</td>
               <td>{priceData.currency}</td>
               <td>{priceData.amount}</td>
               <td>{priceData.compareAtPrice || "—"}</td>
               <td>{priceData.country}</td>
               <td>{priceData.region}</td>
               <td>
-                {priceData.startsAt.toLocaleDateString()} -
-                {priceData.endsAt.toLocaleDateString()}
+                {priceData.startsAt?.toLocaleDateString() ?? "—"} -
+                {priceData.endsAt?.toLocaleDateString() ?? "—"}
               </td>
               <td>
                 <div className="flex gap-2">

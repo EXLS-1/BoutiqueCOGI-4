@@ -706,7 +706,7 @@ namespace public {
   model ProductPrice {
     id             Uuid                     @id(map: "product_price_pkey") @onCreate(uuid(7))
     productId      String
-    currency       String                   @default("USD")
+    currency       pg.enum(Currency)         @default("USD")
     amount         Decimal
     compareAtPrice Int?
     country        String?
@@ -1287,7 +1287,7 @@ namespace public {
     transactionId String                 @unique(map: "payment_audit_log_transactionId_key")
     orderId       String
     amount        Decimal(precision: 12, scale: 2)
-    currency      Varchar(3)
+    currency      pg.enum(Currency)
     status        pg.enum(PaymentAuditStatus)
     cinetpayCode  String?
     ipAddress     String?

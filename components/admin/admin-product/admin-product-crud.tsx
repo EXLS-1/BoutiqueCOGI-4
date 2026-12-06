@@ -1,64 +1,14 @@
 import { db } from "@/prisma/db";
-
-/** Types pour les prix de product-variant basés sur le contrat Prisma */
-type ProductPriceField =
-  | "currency"
-  | "amount"
-  | "compareAtPrice"
-  | "country"
-  | "region"
-  | "startsAt"
-  | "endsAt";
-
-interface ProductPriceFormValues {
-  currency: string;
-  amount: number;
-  compareAtPrice?: number | null;
-  country: string;
-  region: string;
-  startsAt: Date;
-  endsAt: Date;
-}
-
-/** Interface for variant creation/edit with price and stock */
-interface VariantFormValues {
-  productId: string;
-  sku: string;
-  attributes: string;
-  priceOffset: number;
-  // Prix fields
-  priceCurrency: string;
-  priceAmount: number;
-  priceCompareAtPrice?: number | null;
-  priceCountry: string;
-  priceRegion: string;
-  priceStartsAt: Date;
-  priceEndsAt: Date;
-  // Stock fields
-  warehouseId: string;
-  quantity: number;
-  reserved: number;
-  alertThreshold: number;
-  lastMovementAt: Date;
-  updatedBy: string;
-}
+import { createProductVariantAction } from "@/server/actions/admin-products";
 
 /** Tableau exhaustif, dynamique et détaillé de création de product et product-variant */
-export const AdminProductCrud = () => {
+export const AdminProductCrud = async () => {
   // Chargement des produits avec leurs variantes
-  const products = await db.orm.public.Product.findMany({
-    include: {
-      category: true,
-      variants: true,
-    },
-    orderBy: { createdAt: "desc" },
-  });
-
-  // Chargement de toutes les variantes pour le formulaire de création
-  const allVariants = await db.orm.public.ProductVariant.findMany({
-    include: { product: true },
-    orderBy: { createdAt: "desc" },
-  });
+  const products = await db.orm.public.Product
+    .include("category")
+    .include("variants")
+    .orderBy((product) => product.createdAt.desc())
+    .all();
 
   return (
     <div className="space-y-4">
@@ -110,90 +60,60 @@ export const AdminProductCrud = () => {
       {/* Section création de variante avec prix et stock */}
       <div className="card p-4">
         <h3 className="font-medium mb-3">Créer une nouvelle variante</h3>
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            const productSelect = event.target.querySelector('select') as HTMLSelectElement;
-            const skuInput = event.target.querySelector('input[placeholder="SKU"]') as HTMLInputElement;
-            const attrsTextarea = event.target.querySelector('textarea') as HTMLTextAreaElement;
-            const priceInput = event.target.querySelector('input[step="0.01"]') as HTMLInputElement;
-
-            if (!productSelect?.value || !skuInput?.value || !attrsTextarea?.value) {
-              alert("Veuillez remplir tous les champs requis");
-              return;
-            }
-
-            // Création de la variante avec prix et stock
-            db.orm.public.ProductVariant.create({
-              data: {
-                product: { connect: { id: productSelect.value } },
-                sku: skuInput.value,
-                attributes: attrsTextarea.value,
-                priceOffset: Number(priceInput?.value) || 0,
-                // Création du prix associé
-                price: {
-                  create: {
-                    currency: "USD",
-                    amount: 0,
-                    compareAtPrice: null,
-                    country: "",
-                    region: "",
-                    startsAt: new Date(),
-                    endsAt: new Date(),
-                  }
-                },
-                // Création du stock associé
-                variantStocks: {
-                  create: {
-                    warehouseId: "",
-                    quantity: 0,
-                    reserved: 0,
-                    alertThreshold: 5,
-                    lastMovementAt: new Date(),
-                    updatedBy: "admin",
-                    createdAt: new Date(),
-                    updatedAt: new Date(),
-                  }
-                }
-              }
-            });
-            alert("Variante créée avec prix et stock associés");
-
-            // Réinitialiser le formulaire
-            skuInput.value = "";
-            attrsTextarea.value = "";
-            priceInput?.value = "0";
-          }}
-        >
+        <form action={createProductVariantAction}>
           <div>
             <label className="label">Produit</label>
-            <select className="select select-bordered w-full">
+            <select
+              name="productId"
+              className="select select-bordered w-full"
+              required
+              defaultValue=""
+            >
               <option value="">Sélectionner un produit</option>
-              {allVariants.map((v) => (
-                <option key={v.id} value={v.id}>
-                  Produit {v.product?.name || v.id}
+              {products.map((product) => (
+                <option key={product.id} value={product.id}>
+                  {product.name}
                 </option>
               ))}
             </select>
           </div>
           <div>
             <label className="label">SKU</label>
-            <input type="text" className="input input-bordered" placeholder="SKU" />
+            <input
+              name="sku"
+              type="text"
+              className="input input-bordered"
+              placeholder="SKU"
+              required
+            />
           </div>
           <div>
             <label className="label">Attributs (JSON)</label>
             <textarea
+              name="attributes"
               className="textarea textarea-bordered"
               rows={2}
-              placeholder="ex: {\"color\": \"red\"}"
+              placeholder='ex: {"color": "red"}'
+              defaultValue="{}"
               required
-            ></textarea>
+            />
           </div>
           <div>
             <label className="label">Prix offset</label>
-            <input type="number" className="input input-bordered" step="0.01" />
+            <input
+              name="priceOffset"
+              type="number"
+              className="input input-bordered"
+              step="1"
+              defaultValue="0"
+              required
+            />
           </div>
-          <button type="submit" className="btn btn-primary">
+          <button
+            type="submit"
+            className="btn btn-primary"
+            disabled={products.length === 0}
+          >
             Enregistrer la variante
           </button>
         </form>

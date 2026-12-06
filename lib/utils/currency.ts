@@ -1,8 +1,14 @@
 // lib/utils/currency.ts
 
-import type { Currency } from "@prisma/client";
+import type { Models } from "@/prisma/contract";
 
-export type CurrencyCode = Currency;
+export type CurrencyCode = Models.public_Product["currency"];
+export const CURRENCY_CODES = ["USD", "CDF"] as const satisfies readonly CurrencyCode[];
+
+const DEFAULT_DECIMALS: Record<CurrencyCode, number> = {
+  USD: 2,
+  CDF: 0,
+};
 
 interface FormatCurrencyOptions {
   currency?: CurrencyCode;
@@ -24,7 +30,7 @@ export function roundToFinancial(amount: number, decimals: number = 2): number {
  * - USD : 2 décimales
  */
 function getDefaultDecimals(currency: CurrencyCode): number {
-  return currency === "CDF" ? 0 : 2;
+  return DEFAULT_DECIMALS[currency];
 }
 
 /**

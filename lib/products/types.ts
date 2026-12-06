@@ -1,3 +1,5 @@
+import type { CurrencyCode } from "@/lib/utils/currency";
+
 export interface ProductCatalogOption {
   id: string;
   name: string;
@@ -19,7 +21,7 @@ export interface PublicProductVariant {
 }
 
 export interface PublicProductPrice {
-  currency: string;
+  currency: CurrencyCode;
   amount: number;
   country: string | null;
   region: string | null;
@@ -30,7 +32,7 @@ export interface PublicProduct {
   name: string;
   slug: string;
   description: string;
-  currency: string;
+  currency: CurrencyCode;
   image: string | null;
   category: ProductCategoryOption | null;
   catalogs: ProductCatalogOption[];

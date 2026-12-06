@@ -9,8 +9,8 @@
 
 import Link from "next/link";
 
-import type { AdminModule } from "@/lib/constants/admin-navigation";
-import { cn } from "@/lib/utils/cn";
+import type { AdminModule } from "@/components/admin/admin-shared/admin-constant-nav";
+import { cn } from "@/components/ui/cn";
 
 export type AdminModuleNavProps = {
   /** Modules du groupe actif. */

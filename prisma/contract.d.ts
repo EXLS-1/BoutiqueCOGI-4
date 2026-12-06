@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'3f3c2e6b536a03ba726ccafb30b592afb6b2f051edf40b59c66df4fa8319e57d'>;
+  StorageHashBase<'580b23fbef457b0e9cf873598d627478bb816b462bcc4f15f66acb9c0964bf04'>;
 export type ExecutionHash =
   ExecutionHashBase<'aee4e23accc40ed342ace4f78a8166df5fcaccb78ac80e6c3955d176c2863e74'>;
 export type ProfileHash =
@@ -362,6 +362,7 @@ type FieldTypeOverrides = {
         };
       };
       readonly PaymentAuditLog: {
+        readonly currency: { readonly output: 'USD' | 'CDF'; readonly input: 'USD' | 'CDF' };
         readonly status: {
           readonly output:
             'PENDING' | 'SUCCESS' | 'FAILED' | 'REPLAY_ATTEMPT_BLOCKED' | 'AMOUNT_MISMATCH';
@@ -380,6 +381,9 @@ type FieldTypeOverrides = {
           readonly input:
             'DRAFT' | 'PENDING' | 'SCHEDULED' | 'PUBLISHED' | 'ARCHIVED' | 'DISCONTINUED';
         };
+      };
+      readonly ProductPrice: {
+        readonly currency: { readonly output: 'USD' | 'CDF'; readonly input: 'USD' | 'CDF' };
       };
       readonly ProductStatusHistory: {
         readonly newStatus: {
@@ -612,6 +616,7 @@ type ColumnTypeOverrides = {
       };
     };
     readonly payment_audit_log: {
+      readonly currency: { readonly output: 'USD' | 'CDF'; readonly input: 'USD' | 'CDF' };
       readonly status: {
         readonly output:
           'PENDING' | 'SUCCESS' | 'FAILED' | 'REPLAY_ATTEMPT_BLOCKED' | 'AMOUNT_MISMATCH';
@@ -630,6 +635,9 @@ type ColumnTypeOverrides = {
         readonly input:
           'DRAFT' | 'PENDING' | 'SCHEDULED' | 'PUBLISHED' | 'ARCHIVED' | 'DISCONTINUED';
       };
+    };
+    readonly product_price: {
+      readonly currency: { readonly output: 'USD' | 'CDF'; readonly input: 'USD' | 'CDF' };
     };
     readonly product_status_history: {
       readonly newStatus: {
@@ -7145,10 +7153,10 @@ type ContractBase = Omit<
                   readonly many: false;
                 };
                 readonly currency: {
-                  readonly dataType: 'pg/varchar';
-                  readonly codecId: 'sql/varchar@1';
+                  readonly dataType: 'pg/enum';
+                  readonly codecId: 'pg/enum@1';
                   readonly nullable: false;
-                  readonly typeParams: { readonly length: 3 };
+                  readonly typeParams: { readonly typeName: 'Currency' };
                   readonly many: false;
                 };
                 readonly failureReason: {
@@ -8355,13 +8363,14 @@ type ContractBase = Omit<
                   readonly many: false;
                 };
                 readonly currency: {
-                  readonly dataType: 'pg/text';
-                  readonly codecId: 'pg/text@1';
+                  readonly dataType: 'pg/enum';
+                  readonly codecId: 'pg/enum@1';
                   readonly nullable: false;
                   readonly default: {
                     readonly kind: 'literal';
-                    readonly value: DefaultLiteralValue<'pg/text@1', 'USD'>;
+                    readonly value: DefaultLiteralValue<'pg/enum@1', 'USD'>;
                   };
+                  readonly typeParams: { readonly typeName: 'Currency' };
                   readonly many: false;
                 };
                 readonly endsAt: {
@@ -17381,8 +17390,8 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: {
                   readonly kind: 'scalar';
-                  readonly codecId: 'sql/varchar@1';
-                  readonly typeParams: { readonly length: 3 };
+                  readonly codecId: 'pg/enum@1';
+                  readonly typeParams: { readonly typeName: 'Currency' };
                 };
               };
               readonly failureReason: {
@@ -18500,7 +18509,11 @@ type ContractBase = Omit<
               };
               readonly currency: {
                 readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/enum@1';
+                  readonly typeParams: { readonly typeName: 'Currency' };
+                };
               };
               readonly endsAt: {
                 readonly nullable: true;

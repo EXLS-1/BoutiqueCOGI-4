@@ -103,7 +103,7 @@ export const ADMIN_MODULE_GROUPS: AdminModuleGroup[] = [
       {
         title: "Produits",
         description: "Vue synthétique du catalogue et des statuts produits.",
-        href: "/admin/products",
+        href: "/roles/admin/product",
         cta: "Afficher",
         icon: Boxes,
         tone: "text-violet-500",
@@ -111,7 +111,7 @@ export const ADMIN_MODULE_GROUPS: AdminModuleGroup[] = [
       {
         title: "Commandes",
         description: "Analyser les volumes, tendances et statuts de commandes.",
-        href: "/admin/order",
+        href: "/roles/admin/order",
         cta: "Afficher",
         icon: ShoppingBag,
         tone: "text-blue-500",
@@ -119,7 +119,7 @@ export const ADMIN_MODULE_GROUPS: AdminModuleGroup[] = [
       {
         title: "Paniers actifs",
         description: "Suivre les paniers en cours et les taux d'abandon.",
-        href: "/admin/dashboard/carts",
+        href: "/roles/admin/dashboard/carts",
         cta: "Afficher",
         icon: PackagePlus,
         tone: "text-amber-500",
@@ -127,7 +127,7 @@ export const ADMIN_MODULE_GROUPS: AdminModuleGroup[] = [
       {
         title: "Ventes",
         description: "Indicateurs de chiffre d'affaires et performances.",
-        href: "/admin/dashboard/analytics",
+        href: "/roles/admin/dashboard/analytics",
         cta: "Afficher",
         icon: BarChart3,
         tone: "text-cyan-200",
@@ -135,7 +135,7 @@ export const ADMIN_MODULE_GROUPS: AdminModuleGroup[] = [
       {
         title: "Paiements",
         description: "Synthèse des transactions et rapprochements.",
-        href: "/admin/dashboard/treasury",
+        href: "/roles/admin/dashboard/treasury",
         cta: "Afficher",
         icon: CreditCard,
         tone: "text-blue-500",
@@ -143,7 +143,7 @@ export const ADMIN_MODULE_GROUPS: AdminModuleGroup[] = [
       {
         title: "Chiffre d'affaires",
         description: "Tableau de bord financier et prévisions.",
-        href: "/admin/dashboard/revenue",
+        href: "/roles/admin/dashboard/revenue",
         cta: "Afficher",
         icon: TrendingUp,
         tone: "text-cyan-200",
@@ -151,7 +151,7 @@ export const ADMIN_MODULE_GROUPS: AdminModuleGroup[] = [
       {
         title: "Stock",
         description: "Vue globale des niveaux de stock par entrepôt.",
-        href: "/admin/stock",
+        href: "/roles/admin/stock",
         cta: "Afficher",
         icon: Warehouse,
         tone: "text-cyan-500",
@@ -159,7 +159,7 @@ export const ADMIN_MODULE_GROUPS: AdminModuleGroup[] = [
       {
         title: "Graphiques",
         description: "Visualisations et rapports graphiques interactifs.",
-        href: "/admin/dashboard/analytics",
+        href: "/roles/admin/dashboard/analytics",
         cta: "Afficher",
         icon: BarChart3,
         tone: "text-indigo-500",
@@ -167,7 +167,7 @@ export const ADMIN_MODULE_GROUPS: AdminModuleGroup[] = [
       {
         title: "Audit",
         description: "Visualisations interactifs de l'audit.",
-        href: "/admin/dashboard/auditlog",
+        href: "/roles/admin/dashboard/auditlog",
         cta: "Afficher",
         icon: BarChart3,
         tone: "text-indigo-500",

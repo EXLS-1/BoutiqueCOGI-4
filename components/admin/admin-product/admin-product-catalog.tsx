@@ -1,11 +1,15 @@
-import { db } from "@/prisma/db";
-import { format } from "date-fns";
+interface ProductVariantRow {
+  id: string;
+  sku: string;
+  createdAt: Date;
+  priceOffset: number;
+  product: { name: string } | null;
+}
 
 /** Tableau de gestion exhaustive de catalogue de produit et product-variant,
  *  incluant les variantes créées il y a moins de 60 jours et les variantes en promotion. */
-export const AdminProductCatalog = ({ products, productVariants }: {
-  products: any[];
-  productVariants: any[];
+export const AdminProductCatalog = ({ productVariants }: {
+  productVariants: ProductVariantRow[];
 }) => {
   // Calcul du seuil pour "récent" (moins de 60 jours)
   const now = new Date();
@@ -24,7 +28,9 @@ export const AdminProductCatalog = ({ products, productVariants }: {
       {/* Statistiques rapides */}
       <div className="grid grid-cols-2 gap-2 mb-4">
         <div className="card p-3">
-          <p className="text-sm text-muted-foreground">Variantes récentes (< 60j)</p>
+          <p className="text-sm text-muted-foreground">
+            Variantes récentes (&lt; 60j)
+          </p>
           <p className="font-medium">{recentVariants.length}</p>
         </div>
         <div className="card p-3">

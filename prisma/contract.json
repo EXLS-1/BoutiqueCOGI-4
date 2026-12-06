@@ -6925,10 +6925,10 @@
               "currency": {
                 "nullable": false,
                 "type": {
-                  "codecId": "sql/varchar@1",
+                  "codecId": "pg/enum@1",
                   "kind": "scalar",
                   "typeParams": {
-                    "length": 3
+                    "typeName": "Currency"
                   }
                 }
               },
@@ -8643,8 +8643,11 @@
               "currency": {
                 "nullable": false,
                 "type": {
-                  "codecId": "pg/text@1",
-                  "kind": "scalar"
+                  "codecId": "pg/enum@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "typeName": "Currency"
+                  }
                 }
               },
               "endsAt": {
@@ -21648,11 +21651,17 @@
                   }
                 },
                 "currency": {
-                  "codecId": "sql/varchar@1",
-                  "dataType": "pg/varchar",
+                  "codecId": "pg/enum@1",
+                  "dataType": "pg/enum",
                   "nullable": false,
                   "typeParams": {
-                    "length": 3
+                    "typeName": "Currency"
+                  },
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "Currency",
+                    "namespaceId": "public",
+                    "plane": "storage"
                   }
                 },
                 "failureReason": {
@@ -23086,13 +23095,22 @@
                   "nullable": true
                 },
                 "currency": {
-                  "codecId": "pg/text@1",
-                  "dataType": "pg/text",
+                  "codecId": "pg/enum@1",
+                  "dataType": "pg/enum",
                   "default": {
                     "kind": "literal",
                     "value": "USD"
                   },
-                  "nullable": false
+                  "nullable": false,
+                  "typeParams": {
+                    "typeName": "Currency"
+                  },
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "Currency",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
                 },
                 "endsAt": {
                   "codecId": "pg/timestamptz-date@1",
@@ -28830,7 +28848,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "3f3c2e6b536a03ba726ccafb30b592afb6b2f051edf40b59c66df4fa8319e57d"
+    "storageHash": "580b23fbef457b0e9cf873598d627478bb816b462bcc4f15f66acb9c0964bf04"
   },
   "execution": {
     "executionHash": "aee4e23accc40ed342ace4f78a8166df5fcaccb78ac80e6c3955d176c2863e74",

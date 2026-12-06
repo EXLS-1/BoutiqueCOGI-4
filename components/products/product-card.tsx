@@ -2,8 +2,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import type { PublicProduct } from "@/lib/products/types";
+import type { CurrencyCode } from "@/lib/utils/currency";
 
-function formatPrice(price: number | null, currency: string): string {
+function formatPrice(price: number | null, currency: CurrencyCode): string {
   if (price === null) return "Prix sur demande";
   try {
     return new Intl.NumberFormat("fr-CD", {
