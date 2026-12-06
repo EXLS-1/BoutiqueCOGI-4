@@ -10,7 +10,7 @@
  * Les restrictions suivent la même logique (ON = restriction active).
  */
 
-import { ROLES, type Role, ROLE_LEVELS } from "./rbac"
+import { type Role, ROLE_LEVELS } from "@/lib/rbac/rbac";
 
 // ─────────────────────────────────────────────────────────────
 // CATALOGUE DES PERMISSIONS  (code → meta)

@@ -1,21 +1,47 @@
+// components/sidebar/sidebar.tsx
+
 "use client";
 
 import { useEffect } from "react";
 import Link from "next/link";
-import { Show } from "@clerk/nextjs";
-import { ArrowUpRight, House, LogOut, Mail, PackageSearch, UserRound, X } from "lucide-react";
+import { Show, useUser } from "@clerk/nextjs";
+import { ArrowUpRight, CreditCard, Heart, LogOut, ShoppingCart, ShoppingBag, Truck, UserRound, X } from "lucide-react";
 import { SignOutButton } from "@/components/auth/signout-button";
 import { useSidebarToggle } from "@/components/sidebar/sidebar-toggle-context";
 
 const links = [
-  { href: "/", label: "Accueil", icon: House },
-  { href: "/#articles", label: "Articles", icon: PackageSearch },
-  { href: "/profile", label: "Mon compte", icon: UserRound },
-  { href: "/#newsletter", label: "Newsletter", icon: Mail },
+  { href: "/profile", label: "Mon Profile", icon: UserRound },
+  { href: "/", label: "Favoris", icon: Heart },
+  { href: "/", label: "Panier", icon: ShoppingCart },
+  { href: "/", label: "Commande", icon: ShoppingBag },
+  { href: "/", label: "Paiement", icon: CreditCard },
+  { href: "/", label: "Livraison", icon: Truck },
 ];
 
 export default function Sidebar() {
   const { isOpen, close } = useSidebarToggle();
+  const { user } = useUser();
+
+  let portal: { href: string; label: string } | null = null;
+
+  switch (user?.publicMetadata?.role) {
+    case "SUPER_ADMIN":
+    case "ADMIN":
+      portal = { href: "/roles/admin", label: "Portail Admin" };
+      break;
+    case "MANAGER":
+      portal = { href: "/roles/manager", label: "Portail Manager" };
+      break;
+    case "SUPERVISOR":
+      portal = { href: "/roles/supervisor", label: "Portail Supervisor" };
+      break;
+    case "TEAM_LEADER":
+      portal = { href: "/roles/team-leader", label: "Portail Team-leader" };
+      break;
+    case "AGENT":
+      portal = { href: "/roles/agent", label: "Portail Agent" };
+      break;
+  }
 
   useEffect(() => {
     if (!isOpen) return;
@@ -46,7 +72,12 @@ export default function Sidebar() {
         className={`fixed inset-y-0 right-0 z-[70] w-[min(20rem,calc(100vw-2rem))] overflow-y-auto border-l border-cyan-200 bg-white p-4 shadow-xl transition-transform duration-200 ${isOpen ? "translate-x-0" : "pointer-events-none translate-x-full"}`}
       >
         <div className="mb-4 flex items-center justify-between">
-          <p className="text-xs font-semibold uppercase tracking-wider text-cyan-700">Boutique</p>
+          <p className="flex flex-col text-xs font-semibold tracking-wider text-cyan-700">
+            <span className="uppercase">{user?.fullName ?? "Utilisateur"}</span>
+            <span className="font-normal normal-case tracking-normal text-slate-500">
+              {user?.primaryEmailAddress?.emailAddress ?? ""}
+            </span>
+          </p>
           <button
             type="button"
             onClick={close}
@@ -80,14 +111,16 @@ export default function Sidebar() {
             </li>
           </Show>
         </ul>
+        {portal && (
           <Link
-          href="/#articles"
-          onClick={close}
-          className="mt-4 flex items-center justify-between rounded-lg bg-cyan-50 px-3 py-3 text-sm font-semibold text-cyan-800 hover:bg-cyan-100"
-        >
-          Découvrir la boutique
-          <ArrowUpRight aria-hidden="true" className="h-4 w-4" />
-        </Link>
+            href={portal.href}
+            onClick={close}
+            className="mt-4 flex items-center justify-between rounded-lg bg-cyan-50 px-3 py-3 text-sm font-semibold text-cyan-800 hover:bg-cyan-100"
+          >
+            {portal.label}
+            <ArrowUpRight aria-hidden="true" className="h-4 w-4" />
+          </Link>
+        )}
         </nav>
       </aside>
     </>

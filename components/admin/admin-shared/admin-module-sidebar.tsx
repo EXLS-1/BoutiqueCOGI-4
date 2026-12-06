@@ -12,7 +12,7 @@
 import Link from "next/link";
 import { Shield } from "lucide-react";
 
-import { SignOutButton } from "@/components/auth/sign-out-button";
+import { SignOutButton } from "@/components/auth/signout-button";
 import type { AdminModuleGroup } from "@/lib/constants/admin-navigation";
 import { cn } from "@/lib/utils/cn";
 

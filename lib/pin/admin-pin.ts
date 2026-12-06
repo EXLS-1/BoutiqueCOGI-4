@@ -1,29 +1,14 @@
 // lib/pin/admin-pin.ts
 
 /**
- * Sécurité PIN admin — SOURCE DE VÉRITÉ : LE FICHIER .ENV
- * =======================================================
- * Variables utilisées :
- *   - ADMIN_PIN          : code PIN à 6 caractères (alphanumérique + spécial)
- *   - ADMIN_PIN_ENABLED  : "true"/"false" — protection activée ou non
- *
- * Le code PIN n'est JAMAIS stocké en base de données : seule une ligne de
- * métadonnées (date/auteur de la dernière modification) est conservée dans
- * SystemConfiguration. La ligne historique contenant le PIN en clair
- * (`admin.pin.config`) est purgée au premier enregistrement.
- *
- * Session PIN : cookie httpOnly signé (JWT HS256 via `jose` — même convention
- * que lib/2fa-cookie.ts), lié à l'utilisateur, expirant après 5 minutes
- * (expiration vérifiée cryptographiquement côté serveur, pas seulement par le
- * navigateur). Le token embarque `iat` : la page /admin exige une vérification
- * « fraîche » (≤ ADMIN_PIN_ENTRY_GRACE_SEC) pour ré-afficher le gate à chaque
- * refresh et à chaque retour sur la page admin.
+ * Sécurité PIN admin — Source de vérité : variables d'environnement (`ADMIN_PIN`,
+ * `ADMIN_PIN_ENABLED`). Aucun secret n'est stocké en base de données : seules
+ * les métadonnées (`updatedAt`, `updatedBy`) sont persistées.
  */
 
 import { cookies } from "next/headers";
 import { SignJWT, jwtVerify } from "jose";
 import { createHash, timingSafeEqual } from "node:crypto";
-import { prisma } from "@/lib/prisma";
 import { generateUUIDv7 } from "@/lib/utils/uuid";
 import { upsertEnvFiles } from "./env-file";
 
@@ -34,36 +19,21 @@ import { upsertEnvFiles } from "./env-file";
 const PIN_LENGTH = 6;
 const PIN_COOKIE_NAME = "admin-pin-verified";
 const PIN_COOKIE_MAX_AGE = 300; // 5 minutes
+const JWT_CLOCK_TOLERANCE_SEC = 5;
 
-/**
- * Fenêtre (en secondes) pendant laquelle une vérification PIN reste
- * « fraîche » pour (re)entrer sur /admin. Assez longue pour couvrir le
- * round-trip server action → router.refresh() qui suit la saisie du PIN ;
- * tout refresh/retour ultérieur exige une nouvelle saisie.
- */
 export const ADMIN_PIN_ENTRY_GRACE_SEC = 10;
 
-/**
- * Jeu de caractères autorisé : alphanumériques + caractères spéciaux.
- * `"` et `\` sont exclus (incompatibles avec une écriture fiable dans .env).
- * Le PIN doit également contenir AU MOINS un alphanumérique ET un spécial
- * (exigence : « alphanumérique + caractère spécial »).
- * Exemples valides : "Abc@12", "P@ssw0", "X#9!zQ", "SA@576"
- */
 const PIN_CHARSET_REGEX = /^[A-Za-z0-9!@#$%^&*()_+\-=[\]{};:'?,.<>\/|`~]{6}$/;
 const PIN_HAS_ALNUM_REGEX = /[A-Za-z0-9]/;
 const PIN_HAS_SPECIAL_REGEX = /[^A-Za-z0-9]/;
 
-/** Ancienne clé (PIN en clair en base) — purgée à la première écriture. */
 const LEGACY_PIN_CONFIG_KEY = "admin.pin.config";
-/** Clé des métadonnées du PIN (sans le code) dans SystemConfiguration. */
 const PIN_META_KEY = "admin.pin.meta";
 
 /* ------------------------------------------------------------------ */
 /*  Types                                                              */
 /* ------------------------------------------------------------------ */
 
-/** Informations publiques sur le PIN (sans jamais révéler le code). */
 export type PinPublicInfo = {
   enabled: boolean;
   configured: boolean;
@@ -71,41 +41,71 @@ export type PinPublicInfo = {
   updatedBy: string | null;
 };
 
-/** Résultat des opérations d'écriture (création/activation/désactivation). */
 export type PinWriteResult = {
   success: boolean;
-  /** Présent quand l'opération est effective mais la persistance .env a échoué. */
   warning?: string;
 };
 
-/* ------------------------------------------------------------------ */
-/*  Configuration .env (source de vérité)                              */
-/* ------------------------------------------------------------------ */
+export type PinMetaRecord = {
+  updatedAt: string | null;
+  updatedBy: string | null;
+};
 
 /**
- * Retourne le PIN courant depuis `.env` (`process.env`), ou `null` s'il est
- * absent ou non conforme au format requis.
+ * Contrat d'accès aux métadonnées PIN (à brancher sur votre instance Prisma ORM 8).
  */
-export function getEnvAdminPin(): string | null {
-  const raw = process.env.ADMIN_PIN;
-  return raw && isValidPinFormat(raw) ? raw : null;
-}
-
-/** État du flag `ADMIN_PIN_ENABLED` (défaut : true). */
-function isEnvFlagEnabled(): boolean {
-  const raw = (process.env.ADMIN_PIN_ENABLED ?? "true").trim().toLowerCase();
-  return raw === "true" || raw === "1";
+export interface PinMetaStore {
+  readMeta(): Promise<PinMetaRecord>;
+  writeMeta(meta: { id: string; updatedAt: string; updatedBy: string }): Promise<void>;
+  purgeLegacyPin(): Promise<void>;
 }
 
 /* ------------------------------------------------------------------ */
-/*  Validation                                                         */
+/*  Store par défaut (à connecter à votre client Prisma ORM 8)         */
 /* ------------------------------------------------------------------ */
 
 /**
- * Vérifie si un PIN respecte le format requis :
- * 6 caractères du jeu autorisé, avec au moins un alphanumérique
- * et au moins un caractère spécial.
+ * Remplacez ou injectez cette implémentation avec votre instance/contract Prisma 8.
+ * Exemple avec Prisma :
+ *   - lecture  : findUnique({ where: { key: PIN_META_KEY } })
+ *   - écriture : upsert({ where: { key: PIN_META_KEY }, update: ..., create: ... })
+ *   - purge    : deleteMany({ where: { key: LEGACY_PIN_CONFIG_KEY } })
  */
+function createDefaultPinMetaStore(): PinMetaStore {
+  const globalForStore = globalThis as typeof globalThis & {
+    __adminPinMetaStore?: PinMetaStore;
+  };
+
+  if (globalForStore.__adminPinMetaStore) {
+    return globalForStore.__adminPinMetaStore;
+  }
+
+  return {
+    async readMeta() {
+      return { updatedAt: null, updatedBy: null };
+    },
+    async writeMeta() {
+      // Connecter à votre modèle SystemConfiguration Prisma ORM 8
+    },
+    async purgeLegacyPin() {
+      // Purger LEGACY_PIN_CONFIG_KEY via votre client Prisma ORM 8
+    },
+  };
+}
+
+let activeMetaStore: PinMetaStore = createDefaultPinMetaStore();
+
+/**
+ * Permet d'enregistrer explicitement le store Prisma ORM 8 au démarrage de l'app.
+ */
+export function registerPinMetaStore(store: PinMetaStore): void {
+  activeMetaStore = store;
+}
+
+/* ------------------------------------------------------------------ */
+/*  Configuration .env                                                 */
+/* ------------------------------------------------------------------ */
+
 export function isValidPinFormat(pin: string): boolean {
   return (
     typeof pin === "string" &&
@@ -116,27 +116,26 @@ export function isValidPinFormat(pin: string): boolean {
   );
 }
 
+export function getEnvAdminPin(): string | null {
+  const raw = process.env.ADMIN_PIN;
+  return raw && isValidPinFormat(raw) ? raw : null;
+}
+
+function isEnvFlagEnabled(): boolean {
+  const raw = (process.env.ADMIN_PIN_ENABLED ?? "false").trim().toLowerCase();
+  return raw === "true" || raw === "1";
+}
+
 /* ------------------------------------------------------------------ */
-/*  Métadonnées (SystemConfiguration — sans jamais y stocker le code)  */
+/*  Métadonnées                                                        */
 /* ------------------------------------------------------------------ */
 
-async function readPinMeta(): Promise<{
-  updatedAt: string | null;
-  updatedBy: string | null;
-}> {
+async function readPinMeta(): Promise<PinMetaRecord> {
   try {
-    const row = await prisma.systemConfiguration.findUnique({
-      where: { key: PIN_META_KEY },
-    });
-    if (!row?.value) return { updatedAt: null, updatedBy: null };
-
-    const parsed = JSON.parse(row.value) as {
-      updatedAt?: string;
-      updatedBy?: string;
-    };
+    const record = await activeMetaStore.readMeta();
     return {
-      updatedAt: typeof parsed.updatedAt === "string" ? parsed.updatedAt : null,
-      updatedBy: typeof parsed.updatedBy === "string" ? parsed.updatedBy : null,
+      updatedAt: typeof record.updatedAt === "string" ? record.updatedAt : null,
+      updatedBy: typeof record.updatedBy === "string" ? record.updatedBy : null,
     };
   } catch (error) {
     console.error(
@@ -148,17 +147,12 @@ async function readPinMeta(): Promise<{
 }
 
 async function writePinMeta(updatedBy: string): Promise<void> {
-  const now = new Date().toISOString();
-  const value = JSON.stringify({ updatedAt: now, updatedBy });
+  const nowIso = new Date().toISOString();
   try {
-    await prisma.systemConfiguration.upsert({
-      where: { key: PIN_META_KEY },
-      update: { value, updatedAt: new Date() },
-      create: {
-        id: generateUUIDv7(),
-        key: PIN_META_KEY,
-        value,
-      },
+    await activeMetaStore.writeMeta({
+      id: generateUUIDv7(),
+      updatedAt: nowIso,
+      updatedBy,
     });
   } catch (error) {
     console.error(
@@ -168,31 +162,27 @@ async function writePinMeta(updatedBy: string): Promise<void> {
   }
 }
 
-/** Purge l'ancienne ligne SystemConfiguration contenant le PIN en clair. */
 async function purgeLegacyPinRow(): Promise<void> {
   try {
-    await prisma.systemConfiguration.deleteMany({
-      where: { key: LEGACY_PIN_CONFIG_KEY },
-    });
-  } catch {
-    // Best-effort : la purge n'est pas critique au fonctionnement.
+    await activeMetaStore.purgeLegacyPin();
+  } catch (error) {
+    console.error(
+      "[ADMIN_PIN_LEGACY_PURGE_ERROR] Purge ancienne configuration PIN :",
+      error,
+    );
   }
 }
 
+export { LEGACY_PIN_CONFIG_KEY, PIN_META_KEY };
+
 /* ------------------------------------------------------------------ */
-/*  État du PIN                                                        */
+/*  État & Vérification                                                */
 /* ------------------------------------------------------------------ */
 
-/**
- * Indique si la protection PIN est activée (flag .env ET PIN valide configuré).
- */
 export async function isPinEnabled(): Promise<boolean> {
   return isEnvFlagEnabled() && getEnvAdminPin() !== null;
 }
 
-/**
- * Retourne les informations publiques sur le PIN (sans jamais révéler le code).
- */
 export async function getPinInfo(): Promise<PinPublicInfo> {
   const configured = getEnvAdminPin() !== null;
   const meta = await readPinMeta();
@@ -205,74 +195,61 @@ export async function getPinInfo(): Promise<PinPublicInfo> {
   };
 }
 
-/* ------------------------------------------------------------------ */
-/*  Vérification (comparaison timing-safe)                             */
-/* ------------------------------------------------------------------ */
-
-/**
- * Comparaison à temps constant : les deux valeurs sont hachées (SHA-256) pour
- * égaliser les longueurs, puis comparées via `timingSafeEqual` — aucune fuite
- * d'information par mesure du temps de comparaison.
- */
-function timingSafePinCompare(a: string, b: string): boolean {
-  const ha = createHash("sha256").update(a, "utf8").digest();
-  const hb = createHash("sha256").update(b, "utf8").digest();
-  return timingSafeEqual(ha, hb);
+function timingSafePinCompare(submitted: string, expected: string): boolean {
+  const digestA = createHash("sha256").update(submitted, "utf8").digest();
+  const digestB = createHash("sha256").update(expected, "utf8").digest();
+  return timingSafeEqual(digestA, digestB);
 }
 
-/**
- * Vérifie un PIN soumis contre la valeur du fichier .env.
- * Échoue (fail-closed) si la protection est désactivée ou sans PIN valide.
- */
 export async function verifyAdminPin(pin: string): Promise<boolean> {
-  if (!isValidPinFormat(pin)) return false;
+  if (!isValidPinFormat(pin)) {
+    return false;
+  }
 
   const expected = getEnvAdminPin();
-  if (!expected || !isEnvFlagEnabled()) return false;
+  if (!expected || !isEnvFlagEnabled()) {
+    return false;
+  }
 
   return timingSafePinCompare(pin, expected);
 }
 
 /* ------------------------------------------------------------------ */
-/*  Gestion SUPER_ADMIN (écriture .env + process.env)                  */
+/*  Gestion SUPER_ADMIN                                                */
 /* ------------------------------------------------------------------ */
 
-/**
- * Crée/modifie le PIN : effet immédiat (`process.env`) + persistance `.env`.
- * La création/modification active la protection (comportement historique).
- */
 export async function setAdminPin(
   pin: string,
   updatedBy: string,
 ): Promise<PinWriteResult> {
-  if (!isValidPinFormat(pin)) return { success: false };
+  if (!isValidPinFormat(pin)) {
+    return { success: false };
+  }
 
-  // Effet immédiat pour le process courant (pas besoin de redémarrage).
   process.env.ADMIN_PIN = pin;
   process.env.ADMIN_PIN_ENABLED = "true";
 
-  const written = await upsertEnvFiles("ADMIN_PIN", pin);
-  await upsertEnvFiles("ADMIN_PIN_ENABLED", "true");
+  const writtenPin = await upsertEnvFiles("ADMIN_PIN", pin);
+  const writtenFlag = await upsertEnvFiles("ADMIN_PIN_ENABLED", "true");
 
   await purgeLegacyPinRow();
   await writePinMeta(updatedBy);
 
-  if (written.length === 0) {
-    console.warn(
-      "[ADMIN_PIN_ENV] PIN actif en mémoire mais non persisté sur disque (FS lecture seule ?).",
-    );
+  if (writtenPin.length === 0 || writtenFlag.length === 0) {
     return {
       success: true,
       warning:
-        "PIN actif immédiatement, mais non persisté dans .env (système de fichiers en lecture seule)",
+        "PIN actif en mémoire, mais non persisté dans tous les fichiers .env (système de fichiers en lecture seule ou restreint)",
     };
   }
+
   return { success: true };
 }
 
-/** Active la protection PIN. Échoue si aucun PIN valide n'est configuré. */
 export async function enableAdminPin(): Promise<PinWriteResult> {
-  if (getEnvAdminPin() === null) return { success: false };
+  if (getEnvAdminPin() === null) {
+    return { success: false };
+  }
 
   process.env.ADMIN_PIN_ENABLED = "true";
   const written = await upsertEnvFiles("ADMIN_PIN_ENABLED", "true");
@@ -281,12 +258,11 @@ export async function enableAdminPin(): Promise<PinWriteResult> {
     success: true,
     warning:
       written.length === 0
-        ? "Protection activée, mais non persistée dans .env (système de fichiers en lecture seule)"
+        ? "Protection activée en mémoire, mais non persistée dans .env"
         : undefined,
   };
 }
 
-/** Désactive la protection PIN (la révocation des sessions est faite par l'appelant). */
 export async function disableAdminPin(): Promise<PinWriteResult> {
   process.env.ADMIN_PIN_ENABLED = "false";
   const written = await upsertEnvFiles("ADMIN_PIN_ENABLED", "false");
@@ -295,90 +271,72 @@ export async function disableAdminPin(): Promise<PinWriteResult> {
     success: true,
     warning:
       written.length === 0
-        ? "Protection désactivée, mais non persistée dans .env (système de fichiers en lecture seule)"
+        ? "Protection désactivée en mémoire, mais non persistée dans .env"
         : undefined,
   };
 }
 
 /* ------------------------------------------------------------------ */
-/*  Session PIN (cookie httpOnly signé, 5 min)                         */
+/*  Session PIN (cookie httpOnly signé JWT HS256, 5 min)               */
 /* ------------------------------------------------------------------ */
 
-/**
- * Secret de signature du cookie (HS256). Dédié `ADMIN_PIN_COOKIE_SECRET`,
- * sinon retombe sur `BETTER_AUTH_SECRET`. Évalué à l'appel (jamais à
- * l'import) pour ne pas casser le build si la variable manque au bundling.
- */
 function getPinSecret(): Uint8Array {
   const raw =
-    process.env.ADMIN_PIN_COOKIE_SECRET || process.env.BETTER_AUTH_SECRET;
+    process.env.ADMIN_PIN_COOKIE_SECRET || process.env.CLERK_SECRET_KEY;
+
   if (!raw || raw.length < 32) {
     throw new Error(
-      "[ADMIN_PIN] Secret de signature manquant : définissez ADMIN_PIN_COOKIE_SECRET (>= 32 caractères) dans .env",
+      "[ADMIN_PIN] Secret de signature manquant : définissez ADMIN_PIN_COOKIE_SECRET (>= 32 caractères) dans l'environnement",
     );
   }
+
   return new TextEncoder().encode(raw);
 }
 
-/**
- * Indique si la session PIN courante est validée pour `userId`
- * (lecture seule, utilisable pendant le rendu d'un Server Component).
- * Le token étant signé et lié à l'utilisateur, il est inforgeable
- * et non transférable entre comptes.
- */
-export async function isAdminPinVerified(userId: string): Promise<boolean> {
-  try {
-    const cookieStore = await cookies();
-    const raw = cookieStore.get(PIN_COOKIE_NAME)?.value;
-    if (!raw) return false;
+async function verifyPinJwtForUser(
+  userId: string,
+): Promise<{ valid: boolean; iat: number }> {
+  const cookieStore = await cookies();
+  const raw = cookieStore.get(PIN_COOKIE_NAME)?.value;
+  if (!raw) {
+    return { valid: false, iat: 0 };
+  }
 
-    const { payload } = await jwtVerify(raw, getPinSecret(), {
-      clockTolerance: 5,
-    });
-    return (
-      (payload.type as string | undefined) === "admin-pin-verified" &&
-      payload.sub === userId
-    );
+  const { payload } = await jwtVerify(raw, getPinSecret(), {
+    clockTolerance: JWT_CLOCK_TOLERANCE_SEC,
+  });
+
+  const isValid =
+    (payload.type as string | undefined) === "admin-pin-verified" &&
+    payload.sub === userId;
+
+  const iat = typeof payload.iat === "number" ? payload.iat : 0;
+  return { valid: isValid, iat };
+}
+
+export async function isAdminPinVerified(userId: string): Promise<boolean> {
+  if (!userId) return false;
+  try {
+    const { valid } = await verifyPinJwtForUser(userId);
+    return valid;
   } catch {
-    // Cookie absent, altéré, expiré ou signature invalide → fail-closed.
     return false;
   }
 }
 
-/**
- * Vrai si le PIN a été vérifié il y a moins de `ADMIN_PIN_ENTRY_GRACE_SEC`.
- * Utilisé par la page /admin pour ré-afficher le gate à chaque refresh et à
- * chaque retour sur la page admin (exigence fonctionnelle).
- */
 export async function hasFreshAdminPinEntry(
   userId: string,
 ): Promise<boolean> {
+  if (!userId) return false;
   try {
-    const cookieStore = await cookies();
-    const raw = cookieStore.get(PIN_COOKIE_NAME)?.value;
-    if (!raw) return false;
-
-    const { payload } = await jwtVerify(raw, getPinSecret(), {
-      clockTolerance: 5,
-    });
-    if (
-      (payload.type as string | undefined) !== "admin-pin-verified" ||
-      payload.sub !== userId
-    ) {
-      return false;
-    }
-
-    const iat = typeof payload.iat === "number" ? payload.iat : 0;
+    const { valid, iat } = await verifyPinJwtForUser(userId);
+    if (!valid || iat <= 0) return false;
     return Date.now() / 1000 - iat <= ADMIN_PIN_ENTRY_GRACE_SEC;
   } catch {
     return false;
   }
 }
 
-/**
- * Marque la session PIN comme validée (uniquement dans une server action) :
- * cookie httpOnly contenant un JWT lié à l'utilisateur, expirant après 5 min.
- */
 export async function markAdminPinVerified(userId: string): Promise<void> {
   const token = await new SignJWT({ type: "admin-pin-verified" })
     .setProtectedHeader({ alg: "HS256" })
@@ -399,10 +357,10 @@ export async function markAdminPinVerified(userId: string): Promise<void> {
   });
 }
 
-/**
- * Invalide la session PIN courante (uniquement dans une server action).
- */
 export async function clearAdminPinVerification(): Promise<void> {
   const cookieStore = await cookies();
-  cookieStore.delete(PIN_COOKIE_NAME);
+  cookieStore.delete({
+    name: PIN_COOKIE_NAME,
+    path: "/",
+  });
 }

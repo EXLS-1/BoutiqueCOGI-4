@@ -14,37 +14,27 @@
 //   6. Exposition d'APIs typées pour Server Components & Server Actions
 //
 // RÈGLES D'OR :
-//   - JAMAIS importer betterAuth() directement — utiliser auth depuis '@/lib/auth'
-//   - JAMAIS appeler auth.api.getSession() hors de ce fichier
 //   - TOUJOURS passer par les guards pour les Server Components
 //   - TOUJOURS utiliser les wrappers pour les Server Actions
 
-import { createHash } from "node:crypto";
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { headers } from "next/headers";
 import { cache } from "react";
-import { auth } from "@/lib/auth";
-import { getSessionTokenFromCookieHeader } from "@/lib/auth/session-cookie";
+import { auth, currentUser } from "@clerk/nextjs/server";
+import { db } from "@/prisma/db";
 import { generateUUIDv7 } from "@/lib/utils/uuid";
-import { getRedisClient, isRedisConfigured } from "@/lib/redis/redis";
-import type { AuthenticatedUser } from "@/lib/rbac/rbac-shared";
 import {
   // Types
   type Role,
   type PermissionCode,
   type Restriction,
-  type ToggleState,
   // Constants
   ROLES,
-  LEVELS,
+  ROLE_LEVELS,
   RESTRICTIONS,
   // Core functions
-  normalizeRole,
   getRoleLevel,
-  isRoleAboveOrEqual,
   canManageRole,
-  resolveEffectivePermissions,
-  resolveEffectiveRestrictions,
   hasPermission,
   hasAllPermissions,
   hasAnyPermission,
@@ -52,19 +42,34 @@ import {
   isRestrictionEnabled,
   getNumericRestriction,
   isAdminOrSuperAdmin,
-  // Session helpers
-  getSessionWithUser,
   // Cache
   invalidateRBACCache,
-
   // Client helpers
   getClientPermissions,
   getClientRestrictions,
 } from "@/lib/rbac/rbac";
+import {
+  getGrantedPermissions,
+  getActiveRestrictions,
+} from "@/lib/rbac/rbac-permissions";
+
+type ToggleState = "ON" | "OFF";
 
 // ═══════════════════════════════════════════
 // SECTION 1: TYPES EXPORTS
 // ═══════════════════════════════════════════
+
+export interface AuthenticatedUser {
+  id: string;
+  email: string;
+  name: string | null;
+  role: Role;
+  level: number;
+  image?: string | null;
+  emailVerified: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+}
 
 /**
  * 
@@ -73,6 +78,10 @@ import {
  */
 export interface AuthContext {
   user: AuthenticatedUser;
+  level: number;
+  is2FAVerified: boolean;
+  clerkUserId?: string | null;
+  sessionId?: string | null;
   permissions: Set<PermissionCode>;
   restrictions: Map<Restriction, string | ToggleState>;
   isAuthenticated: true;
@@ -90,83 +99,181 @@ export interface QuotaCheckResult {
   restriction: Restriction;
 }
 
+export type AuditSeverity = "INFO" | "WARNING" | "CRITICAL";
+
 /**
  * Entrée d'audit pour traçabilité.
  */
 export interface AuditEntry {
-  userId: string;
+  userId?: string | null;
+  clerkUserId?: string | null;
+  sessionId?: string | null;
   role: Role;
   /** Derived from role if not explicitly provided */
   roleLevel?: number;
   action: string;
   resource: string;
   resourceId?: string;
+  actorName?: string | null;
+  actorEmail?: string | null;
+  severity?: AuditSeverity;
   success: boolean;
   details?: string;
+  reason?: string;
+  metadata?: Record<string, unknown>;
   timestamp: Date;
   ip?: string;
   userAgent?: string;
 }
 
 // ═══════════════════════════════════════════
-// SECTION 2: CACHE DE SESSION (React cache + Redis)
+// SECTION 2: CACHE DE SESSION (Clerk + Prisma ORM 8 Postgres)
 // ═══════════════════════════════════════════
 
-const SESSION_CACHE_TTL_SECONDS = 30;
+export interface ClerkPrismaSession {
+  clerkUserId: string;
+  sessionId: string | null;
+  is2FAVerified: boolean;
+  user: {
+    id: string;
+    clerkId: string | null;
+    email: string;
+    name: string | null;
+    role: Role;
+    image: string | null;
+    emailVerified: boolean;
+    status: "ACTIVE" | "SUSPENDED" | "ARCHIVED";
+    createdAt: Date;
+    updatedAt: Date;
+  };
+  overrides: Partial<Record<PermissionCode, boolean>>;
+}
+
+function extractClerkRole(claims: unknown): Role | null {
+  if (!claims || typeof claims !== "object") return null;
+  const record = claims as Record<string, unknown>;
+  const metadata =
+    (record.metadata as Record<string, unknown> | undefined) ??
+    (record.publicMetadata as Record<string, unknown> | undefined) ??
+    {};
+  if (typeof metadata.role === "string") {
+    return normalizeRole(metadata.role);
+  }
+  return null;
+}
+
+function isClerkSecondFactorSatisfied(
+  claims: unknown,
+  dbTwoFactorEnabled: boolean,
+): boolean {
+  if (!dbTwoFactorEnabled) return true;
+  if (!claims || typeof claims !== "object") return false;
+  const record = claims as Record<string, unknown>;
+  // Clerk v5+ factor verification age: [firstFactorAge, secondFactorAge]
+  if (Array.isArray(record.fva) && record.fva.length >= 2) {
+    const secondFactorAge = record.fva[1];
+    return typeof secondFactorAge === "number" && secondFactorAge >= 0;
+  }
+  return false;
+}
 
 /**
- * Cache React + Redis pour dédupliquer et accélérer la résolution de session.
+ * Cache React par requête pour dédupliquer la résolution de session Clerk + Prisma ORM 8.
  */
-const _cachedGetSession = cache(async () => {
-  const headersList = await headers();
-  const cookieHeader = headersList.get("cookie");
-  let cacheKey: string | null = null;
+const _cachedGetSession = cache(async (): Promise<ClerkPrismaSession | null> => {
+  const { userId: clerkUserId, sessionId, sessionClaims } = await auth();
+  if (!clerkUserId) {
+    return null;
+  }
 
-  if (cookieHeader) {
-    const sessionToken = getSessionTokenFromCookieHeader(cookieHeader);
-    if (sessionToken) {
-      const tokenHash = createHash("sha256").update(sessionToken).digest("hex");
-      cacheKey = `session:raw:${tokenHash}`;
-      try {
-        if (!isRedisConfigured()) throw new Error("Redis is not configured");
-        const redis = getRedisClient();
-        await redis.connect();
-        // Ne sollicite Redis que si le circuit breaker autorise —
-        // évite le bruit d'erreurs quand Redis est indisponible ou
-        // mal configuré (ex: NOAUTH sans REDIS_PASSWORD).
-        if (redis.isHealthy()) {
-          const cached = await redis.get<
-            Awaited<ReturnType<typeof auth.api.getSession>>
-          >(cacheKey);
-          if (cached !== null) {
-            return cached;
-          }
-        }
-      } catch {
-        // Fallback non-bloquant en cas d'erreur Redis
+  let dbUser = await db.orm.public.User.where({ clerkId: clerkUserId })
+    .include("userSecurity")
+    .include("roleAssignment", (ra) => ra.include("roleConfig"))
+    .first();
+
+  if (!dbUser) {
+    const clerkUser = await currentUser().catch(() => null);
+    const primaryEmail =
+      clerkUser?.primaryEmailAddress?.emailAddress ??
+      clerkUser?.emailAddresses?.[0]?.emailAddress ??
+      null;
+
+    if (primaryEmail) {
+      dbUser = await db.orm.public.User.where({ email: primaryEmail })
+        .include("userSecurity")
+        .include("roleAssignment", (ra) => ra.include("roleConfig"))
+        .first();
+    }
+  }
+
+  if (!dbUser || dbUser.status !== "ACTIVE") {
+    return null;
+  }
+
+  if (dbUser.userSecurity?.isBlocked) {
+    return null;
+  }
+
+  const assignment = dbUser.roleAssignment;
+  if (assignment?.isBlocked) {
+    const stillBlocked =
+      !assignment.blockedUntil || assignment.blockedUntil.getTime() > Date.now();
+    if (stillBlocked) {
+      return null;
+    }
+  }
+
+  if (assignment?.roleConfig && !assignment.roleConfig.isActive) {
+    return null;
+  }
+
+  const overrides: Partial<Record<PermissionCode, boolean>> = {};
+  if (assignment?.id) {
+    const now = Date.now();
+    const dbOverrides = await db.orm.public.PermissionOverride.where({
+      roleAssignmentId: assignment.id,
+    })
+      .include("permission")
+      .all();
+
+    for (const ov of dbOverrides) {
+      if (ov.expiresAt && ov.expiresAt.getTime() <= now) continue;
+      if (ov.permission?.code) {
+        overrides[ov.permission.code] = ov.isGranted;
       }
     }
   }
 
-  const session = await auth.api.getSession({ headers: headersList });
+  const rawRole =
+    assignment?.roleConfig?.role ??
+    dbUser.role ??
+    extractClerkRole(sessionClaims) ??
+    ROLES.USER;
 
-  if (cacheKey && session) {
-    try {
-      if (!isRedisConfigured()) return session;
-      const redis = getRedisClient();
-      await redis.connect();
-      if (redis.isHealthy()) {
-        await redis.setex(cacheKey, SESSION_CACHE_TTL_SECONDS, session);
-      }
-    } catch {
-      // Fallback non-bloquant en cas d'erreur Redis
-    }
-  }
-
-  return session;
+  return {
+    clerkUserId,
+    sessionId: sessionId ?? null,
+    is2FAVerified: isClerkSecondFactorSatisfied(
+      sessionClaims,
+      Boolean(dbUser.userSecurity?.twoFactorEnabled),
+    ),
+    user: {
+      id: dbUser.id,
+      clerkId: dbUser.clerkId,
+      email: dbUser.email,
+      name: dbUser.name,
+      role: normalizeRole(String(rawRole)),
+      image: dbUser.image,
+      emailVerified: dbUser.emailVerified,
+      status: dbUser.status,
+      createdAt: dbUser.createdAt,
+      updatedAt: dbUser.updatedAt,
+    },
+    overrides,
+  };
 });
 
-export async function getCachedSession() {
+export async function getCachedSession(): Promise<ClerkPrismaSession | null> {
   return _cachedGetSession();
 }
 
@@ -176,7 +283,7 @@ export async function getCachedSession() {
 
 /**
  * Résout le contexte d'autorisation COMPLET en une seule passe.
- * Charge session + permissions (Redis) + restrictions (Redis) en parallèle.
+ * Charge la session Clerk + utilisateur Prisma ORM 8 + permissions + restrictions.
  *
  * Usage : Server Components qui ont besoin de tout le contexte RBAC.
  */
@@ -187,47 +294,32 @@ export async function resolveAuthContext(): Promise<AuthContext | null> {
     return null;
   }
 
-  const rawRole =
-    (session.user as Record<string, unknown>).role ??
-    (
-      (session.user as Record<string, unknown>).metadata as Record<
-        string,
-        unknown
-      >
-    )?.role;
-
-  const role = normalizeRole(rawRole as string);
+  const role = normalizeRole(session.user.role);
   const level = getRoleLevel(role);
 
-  // Chargement parallèle des permissions et restrictions via le moteur RBAC.
   const [permissions, restrictions] = await Promise.all([
-    resolveEffectivePermissions(role),
+    resolveEffectivePermissions(role, session.overrides),
     resolveEffectiveRestrictions(role),
   ]);
 
   const user: AuthenticatedUser = {
     id: session.user.id,
-    email: session.user.email ?? "",
-    name: session.user.name ?? null,
+    email: session.user.email,
+    name: session.user.name,
     role,
     level,
-    image: (session.user as Record<string, unknown>).image as
-      | string
-      | null
-      | undefined,
-    emailVerified:
-      ((session.user as Record<string, unknown>).emailVerified as boolean) ??
-      false,
-    createdAt: new Date(
-      (session.user as Record<string, unknown>).createdAt as string,
-    ),
-    updatedAt: new Date(
-      (session.user as Record<string, unknown>).updatedAt as string,
-    ),
+    image: session.user.image,
+    emailVerified: session.user.emailVerified,
+    createdAt: session.user.createdAt,
+    updatedAt: session.user.updatedAt,
   };
 
   return {
     user,
+    level,
+    is2FAVerified: session.is2FAVerified,
+    clerkUserId: session.clerkUserId,
+    sessionId: session.sessionId,
     permissions,
     restrictions,
     isAuthenticated: true,
@@ -236,19 +328,19 @@ export async function resolveAuthContext(): Promise<AuthContext | null> {
 }
 
 /**
- * Version synchrone du contexte (pour les cas où on a déjà le contexte).
+ * Version synchrone/asymétrique du contexte (pour les cas où on a déjà le rôle).
  * À utiliser quand resolveAuthContext() a déjà été appelé en amont.
  */
 export function createAuthContextFromRole(
   role: Role,
   userData: Partial<AuthenticatedUser>,
 ): Promise<AuthContext> {
-  // Cette fonction est async car resolveEffectivePermissions l'est
   return (async () => {
     const [permissions, restrictions] = await Promise.all([
       resolveEffectivePermissions(role),
       resolveEffectiveRestrictions(role),
     ]);
+    const level = getRoleLevel(role);
 
     return {
       user: {
@@ -256,12 +348,14 @@ export function createAuthContextFromRole(
         email: userData.email ?? "",
         name: userData.name ?? null,
         role,
-        level: getRoleLevel(role),
+        level,
         image: userData.image,
         emailVerified: userData.emailVerified ?? false,
         createdAt: userData.createdAt ?? new Date(),
         updatedAt: userData.updatedAt ?? new Date(),
       },
+      level,
+      is2FAVerified: true,
       permissions,
       restrictions,
       isAuthenticated: true,
@@ -596,7 +690,7 @@ export async function checkQuota(
   restriction: Restriction,
   currentValue: number,
 ): Promise<QuotaCheckResult> {
-  const limit = await getNumericRestriction(role, restriction);
+  const limit = (await getNumericRestriction(restriction)) ?? Number.POSITIVE_INFINITY;
 
   return {
     allowed: currentValue < limit,
@@ -643,7 +737,7 @@ export async function checkFeatureFlag(
  * Vérifie si l'utilisateur est restreint à ses propres données.
  */
 export async function isRestrictedToOwnData(role: Role): Promise<boolean> {
-  return isRestrictionEnabled(role, RESTRICTIONS.RESTRICTED_TO_OWN_DATA);
+  return isRestrictionEnabled(role, "restricted_to_own_data" as Restriction);
 }
 
 /**
@@ -652,7 +746,10 @@ export async function isRestrictedToOwnData(role: Role): Promise<boolean> {
 export async function isApprovalRequiredForDelete(
   role: Role,
 ): Promise<boolean> {
-  return isRestrictionEnabled(role, RESTRICTIONS.REQUIRE_APPROVAL_FOR_DELETE);
+  return isRestrictionEnabled(
+    role,
+    "require_approval_for_delete" as Restriction,
+  );
 }
 
 // ═══════════════════════════════════════════
@@ -660,52 +757,92 @@ export async function isApprovalRequiredForDelete(
 // ═══════════════════════════════════════════
 
 /**
- * Enregistre une entrée d'audit en base de données.
- * Ne bloque jamais le flux principal (fire-and-forget).
+ * Enregistre une entrée d'audit en base de données (Prisma ORM 8 Postgres + contexte Clerk).
+ * Ne bloque jamais le flux principal (fire-and-forget sécurisé, tolérant hors requête HTTP).
  */
 export async function logAudit(
   entry: Omit<AuditEntry, "timestamp">,
 ): Promise<void> {
-  const headersList = await headers();
+  const [headersList, clerkAuth] = await Promise.all([
+    headers().catch(() => null),
+    auth().catch(() => null),
+  ]);
+
+  const forwardedIp = headersList
+    ?.get("x-forwarded-for")
+    ?.split(",")[0]
+    ?.trim();
+  const realIp = headersList?.get("x-real-ip")?.trim();
+  const clientIp = entry.ip ?? (forwardedIp || realIp || undefined);
+  const userAgent =
+    entry.userAgent ?? (headersList?.get("user-agent")?.trim() || undefined);
+
+  const clerkUserId = entry.clerkUserId ?? clerkAuth?.userId ?? null;
+  const sessionId = entry.sessionId ?? clerkAuth?.sessionId ?? null;
+  const resolvedUserId =
+    entry.userId && entry.userId !== "anonymous"
+      ? entry.userId
+      : (clerkUserId ?? entry.userId ?? "anonymous");
+
+  const timestamp = new Date();
+  const roleLevel = entry.roleLevel ?? getRoleLevel(entry.role);
+  const severity: AuditSeverity =
+    entry.severity ?? (entry.success ? "INFO" : "WARNING");
 
   const fullEntry: AuditEntry = {
     ...entry,
-    timestamp: new Date(),
-    ip:
-      headersList.get("x-forwarded-for") ??
-      headersList.get("x-real-ip") ??
-      undefined,
-    userAgent: headersList.get("user-agent") ?? undefined,
+    userId: resolvedUserId,
+    clerkUserId,
+    sessionId,
+    roleLevel,
+    severity,
+    timestamp,
+    ip: clientIp,
+    userAgent,
   };
 
-  // Fire-and-forget : ne bloque pas le flux principal
-  prisma.auditLog
-    .create({
-      data: {
+  // Fire-and-forget via Prisma ORM 8 Postgres : ne bloque jamais le flux principal
+  void (async () => {
+    try {
+      await db.orm.public.AuditLog.create({
         id: generateUUIDv7(),
-        userId: fullEntry.userId,
+        userId: resolvedUserId,
+        roleLevel,
         action: fullEntry.action,
+        targetId: fullEntry.resourceId ?? null,
+        targetType: fullEntry.resource,
+        actorName: fullEntry.actorName ?? null,
+        actorEmail: fullEntry.actorEmail ?? null,
+        severity,
         entity: fullEntry.resource,
-        entityId: fullEntry.resourceId,
-        ip: fullEntry.ip,
-        userAgent: fullEntry.userAgent,
-        roleLevel: fullEntry.roleLevel ?? getRoleLevel(fullEntry.role),
+        entityType: fullEntry.resource,
+        entityId: fullEntry.resourceId ?? null,
+        details: fullEntry.details ?? null,
+        error: !fullEntry.success ? (fullEntry.details ?? null) : null,
+        reason: fullEntry.reason ?? null,
+        ip: fullEntry.ip ?? null,
+        ipAddress: fullEntry.ip ?? null,
+        userAgent: fullEntry.userAgent ?? null,
+        sessionId,
         status: fullEntry.success ? "SUCCESS" : "FAILURE",
         metadata: {
           role: fullEntry.role,
-          details: fullEntry.details,
+          clerkUserId,
+          details: fullEntry.details ?? null,
           success: fullEntry.success,
+          timestamp: fullEntry.timestamp.toISOString(),
+          ...(fullEntry.metadata ?? {}),
         },
-      },
-    })
-    .catch((err) => {
+      });
+    } catch (err: unknown) {
       console.error("[AUDIT_LOG_ERROR]", err);
-    });
+    }
+  })();
 }
 
 /**
  * Wrapper audité pour les Server Actions critiques.
- * Log automatiquement le succès ou l'échec.
+ * Log automatiquement le succès ou l'échec avec identité Clerk + Prisma ORM 8.
  */
 export async function withAudit<T>(
   action: string,
@@ -717,9 +854,14 @@ export async function withAudit<T>(
     try {
       const result = await fn(context);
 
-      logAudit({
+      void logAudit({
         userId: context.user.id,
+        clerkUserId: context.clerkUserId ?? null,
+        sessionId: context.sessionId ?? null,
+        actorName: context.user.name,
+        actorEmail: context.user.email,
         role: context.user.role,
+        roleLevel: context.user.level,
         action,
         resource,
         resourceId,
@@ -728,13 +870,19 @@ export async function withAudit<T>(
 
       return result;
     } catch (error) {
-      logAudit({
+      void logAudit({
         userId: context.user.id,
+        clerkUserId: context.clerkUserId ?? null,
+        sessionId: context.sessionId ?? null,
+        actorName: context.user.name,
+        actorEmail: context.user.email,
         role: context.user.role,
+        roleLevel: context.user.level,
         action,
         resource,
         resourceId,
         success: false,
+        severity: "WARNING",
         details: error instanceof Error ? error.message : String(error),
       });
 
@@ -766,7 +914,7 @@ export function buildOwnDataFilterSync(context: AuthContext): {
   userId?: string;
 } {
   const restricted =
-    context.restrictions.get(RESTRICTIONS.RESTRICTED_TO_OWN_DATA) === "ON";
+    context.restrictions.get("restricted_to_own_data" as Restriction) === "ON";
   return restricted ? { userId: context.user.id } : {};
 }
 
@@ -811,7 +959,7 @@ export function assertAccessUserData(
     resource?: string;
     resourceId?: string;
   },
-): asserts context is AuthContext {
+): asserts context is AuthContext & { user: NonNullable<AuthContext["user"]> } {
   const action = options?.action ?? "access_user_data";
   const resource = options?.resource ?? "user_data";
   const resourceId = options?.resourceId ?? targetUserId ?? undefined;
@@ -820,7 +968,7 @@ export function assertAccessUserData(
     void logAudit({
       userId: "anonymous",
       role: ROLES.GUEST,
-      roleLevel: LEVELS.LEVEL_7,
+      roleLevel: ROLE_LEVELS[ROLES.GUEST],
       action,
       resource,
       resourceId,
@@ -960,7 +1108,9 @@ export async function getServerRBACSession() {
       cause: err,
     });
   }
-  if (!context) return null;
+  if (!context) {
+    return null;
+  }
 
   const { role, level, id } = context.user;
   const roleInfo = ROLE_DETAILS[role] || { name: role, color: "#6b7280" };
@@ -987,7 +1137,7 @@ export async function getServerRBACSession() {
 // Réexporte tout le moteur RBAC pour un import unique
 export {
   ROLES,
-  LEVELS,
+  ROLE_LEVELS,
   RESTRICTIONS,
   normalizeRole,
   getRoleLevel,
@@ -1000,11 +1150,55 @@ export {
   isRestrictionEnabled,
   getNumericRestriction,
   isAdminOrSuperAdmin,
-  getSessionWithUser,
   getClientPermissions,
   getClientRestrictions,
   invalidateRBACCache,
-
 };
 
 export type { Role, PermissionCode, Restriction, ToggleState };
+
+function isRoleAboveOrEqual(role: Role, requiredRole: Role): boolean {
+  return getRoleLevel(role) <= getRoleLevel(requiredRole);
+}
+
+function normalizeRole(arg0: string): Role {
+  if (typeof arg0 !== "string") {
+    return ROLES.GUEST;
+  }
+
+  const normalized = arg0.trim().toUpperCase().replace(/[\s-]+/g, "_");
+  const role = Object.values(ROLES).find(
+    (candidate) => candidate.toUpperCase() === normalized,
+  );
+
+  return role ?? ROLES.GUEST;
+}
+
+async function resolveEffectivePermissions(
+  role: string,
+  overrides?: Partial<Record<PermissionCode, boolean>>,
+): Promise<Set<PermissionCode>> {
+  const normalizedRole = normalizeRole(role);
+  const granted = getGrantedPermissions(normalizedRole, overrides);
+  const clientFallback = getClientPermissions(normalizedRole);
+
+  return new Set([...clientFallback, ...granted]);
+}
+
+async function resolveEffectiveRestrictions(
+  role: string,
+): Promise<Map<Restriction, string | ToggleState>> {
+  const normalizedRole = normalizeRole(role);
+  const active = getActiveRestrictions(normalizedRole);
+  const clientFallback = getClientRestrictions(normalizedRole);
+  const map = new Map<Restriction, string | ToggleState>();
+
+  for (const restriction of clientFallback) {
+    map.set(restriction, "ON");
+  }
+  for (const restriction of active) {
+    map.set(restriction as Restriction, "ON");
+  }
+  return map;
+}
+

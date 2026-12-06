@@ -21,7 +21,7 @@
 
 import { useCallback, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { useInactivityTimer } from "@/hooks/use-inactivity-timer";
+import { useInactivityTimer } from "@/hooks/security/use-inactivity-timer";
 import { invalidatePinSessionAction } from "@/lib/pin/admin-pin-actions";
 
 /* ------------------------------------------------------------------ */
