@@ -17,8 +17,9 @@
 //   - TOUJOURS passer par les guards pour les Server Components
 //   - TOUJOURS utiliser les wrappers pour les Server Actions
 
-import { redirect } from "next/navigation";
+import { redirect, unstable_rethrow } from "next/navigation";
 import { headers } from "next/headers";
+import { connection } from "next/server";
 import { cache } from "react";
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { db } from "@/prisma/db";
@@ -181,6 +182,7 @@ function isClerkSecondFactorSatisfied(
  * Cache React par requête pour dédupliquer la résolution de session Clerk + Prisma ORM 8.
  */
 const _cachedGetSession = cache(async (): Promise<ClerkPrismaSession | null> => {
+  await connection();
   const { userId: clerkUserId, sessionId, sessionClaims } = await auth();
   if (!clerkUserId) {
     return null;
@@ -1088,10 +1090,12 @@ const ROLE_DETAILS: Record<string, { name: string; color: string }> = {
  * pourtant connecté, masquant la vraie cause (indisponibilité du store).
  */
 export async function getServerRBACSession() {
+  await connection();
   let context: Awaited<ReturnType<typeof resolveAuthContext>>;
   try {
     context = await resolveAuthContext();
   } catch (error: unknown) {
+    unstable_rethrow(error);
     // Log critique avec le vrai contexte (jamais un objet vide) :
     const err = error instanceof Error ? error : new Error(String(error));
     console.error(

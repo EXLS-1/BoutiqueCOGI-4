@@ -1,4 +1,5 @@
-// app/admin/page.tsx
+// app/roles/admin/page.tsx
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { AdminPinGate } from "@/components/admin/admin-shared/admin-pin-gate";
 import { AdminModuleMain } from "@/components/admin/admin-shared/admin-module-main";
@@ -20,7 +21,43 @@ type AdminPageProps = {
   searchParams: Promise<{ group?: string }>;
 };
 
-export default async function AdminPage({ searchParams }: AdminPageProps) {
+export default function AdminPage({ searchParams }: AdminPageProps) {
+  return (
+    <div className="min-h-screen bg-cyan-100 p-1 text-cyan-600 md:p-3">
+      <Suspense fallback={<AdminPageFallback />}>
+        <AdminPageContent searchParams={searchParams} />
+      </Suspense>
+    </div>
+  );
+}
+
+function AdminPageFallback() {
+  return (
+    <div
+      className="mt-8 grid gap-6 lg:grid-cols-[16rem_minmax(0,1fr)]"
+      aria-busy="true"
+      aria-label="Chargement du portail d'administration"
+    >
+      <div className="space-y-4">
+        <div className="h-36 animate-pulse rounded-lg bg-white/60" />
+        <div className="space-y-2">
+          {Array.from({ length: 6 }).map((_, index) => (
+            <div
+              key={index}
+              className="h-9 animate-pulse rounded-lg bg-white/60"
+            />
+          ))}
+        </div>
+      </div>
+      <div className="space-y-6">
+        <div className="h-14 animate-pulse rounded-xl bg-white/60" />
+        <div className="h-80 animate-pulse rounded-xl bg-white/60" />
+      </div>
+    </div>
+  );
+}
+
+async function AdminPageContent({ searchParams }: AdminPageProps) {
   /* -------- 1. Authentification ------------------------------------ */
   const session = await getServerRBACSession();
   if (!session) redirect("/auth/sign-in?callbackUrl=/admin");
@@ -38,32 +75,25 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
   const { group } = await searchParams;
   const activeGroup = resolveAdminGroup(group);
 
-  return (
-    <div className="min-h-screen bg-cyan-100 p-1 text-cyan-600 md:p-3">
-      {pinEntryFresh ? (
-        <>
-                  
-          {/* Contenu principal */}
-          <div className="mt-8 grid gap-6 lg:grid-cols-[16rem_minmax(0,1fr)]">
-            <div className="sticky top-28 self-start">
-              <AdminModuleSidebar
-                groups={ADMIN_MODULE_GROUPS}
-                activeGroupId={activeGroup.id}
-                session={session}
-              />
-            </div>
-            <div className="min-w-0 space-y-6">
-               <AdminModuleNav modules={activeGroup.modules} />
-              <AdminModuleMain group={activeGroup} />
-            </div>
-          </div>
-        </>
-      ) : (
-        /* Portail PIN — seule chose visible si le code n'est pas frais */
-        <div className="mt-8">
-          <AdminPinGate />
-        </div>
-      )}
+  return pinEntryFresh ? (
+    /* Contenu principal */
+    <div className="mt-8 grid gap-6 lg:grid-cols-[16rem_minmax(0,1fr)]">
+      <div className="sticky top-28 self-start">
+        <AdminModuleSidebar
+          groups={ADMIN_MODULE_GROUPS}
+          activeGroupId={activeGroup.id}
+          session={session}
+        />
+      </div>
+      <div className="min-w-0 space-y-6">
+        <AdminModuleNav modules={activeGroup.modules} />
+        <AdminModuleMain group={activeGroup} />
+      </div>
+    </div>
+  ) : (
+    /* Portail PIN — seule chose visible si le code n'est pas frais */
+    <div className="mt-8">
+      <AdminPinGate />
     </div>
   );
 }

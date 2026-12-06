@@ -1,4 +1,4 @@
-import { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { redirect } from "next/navigation";
 import { guardAuth } from "@/lib/auth/server";
 import { isPinEnabled, isAdminPinVerified } from "@/lib/pin/admin-pin";
@@ -9,7 +9,15 @@ interface AdminLayoutProps {
   children: ReactNode;
 }
 
-export default async function AdminLayout({ children }: AdminLayoutProps) {
+export default function AdminLayout({ children }: AdminLayoutProps) {
+  return (
+    <Suspense fallback={<div className="min-h-screen pt-14">Chargement...</div>}>
+      <AdminLayoutContent>{children}</AdminLayoutContent>
+    </Suspense>
+  );
+}
+
+async function AdminLayoutContent({ children }: AdminLayoutProps) {
   // 1. Authentification & RBAC unifiés
   const authContext = await guardAuth();
 

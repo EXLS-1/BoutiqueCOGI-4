@@ -1,5 +1,7 @@
 import "server-only";
 
+import { unstable_rethrow } from "next/navigation";
+import { connection } from "next/server";
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { db } from "@/prisma/db";
 import {
@@ -26,6 +28,7 @@ export type AdminAuthOutcome =
  * fait office d'unique source de vérité pour le rôle et le statut de blocage.
  */
 export async function resolveAdminRoleActor(): Promise<AdminAuthOutcome> {
+  await connection();
   const { userId: clerkUserId } = await auth();
   if (!clerkUserId) {
     return { status: "unauthenticated" };
@@ -139,6 +142,7 @@ export async function resolveAdminRoleActor(): Promise<AdminAuthOutcome> {
       },
     };
   } catch (err) {
+    unstable_rethrow(err);
     const message =
       err instanceof Error
         ? err.message
