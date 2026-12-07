@@ -466,7 +466,7 @@ export function RoleConfigPanel({ actor, configs }: RoleConfigPanelProps) {
                                     </span>
                                   </div>
                                   {acc.isBlocked && acc.blockedReason ? (
-                                    <p className="text-[11px] text-red-600 dark:text-red-400">
+                                    <p className="text-[11px] text-red-600">
                                       Motif : {acc.blockedReason}
                                     </p>
                                   ) : null}

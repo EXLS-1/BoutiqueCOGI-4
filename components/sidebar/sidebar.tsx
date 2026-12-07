@@ -61,7 +61,7 @@ export default function Sidebar() {
           type="button"
           aria-label="Fermer le menu"
           onClick={close}
-          className="fixed inset-0 z-[60] cursor-default bg-slate-950/40"
+          className="fixed inset-0 z-[60] cursor-default bg-cyan-950/20"
         />
       )}
       <aside

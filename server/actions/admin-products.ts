@@ -16,6 +16,56 @@ const productVariantSchema = z.object({
     .transform(Number),
 });
 
+const productSchema = z.object({
+  name: z.string().trim().min(1, "Le nom du produit est requis.").max(200),
+  sku: z.string().trim().min(1, "Le SKU est requis.").max(100),
+  slug: z
+    .string()
+    .trim()
+    .min(1, "Le slug est requis.")
+    .max(200)
+    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Le slug doit être en minuscules et séparé par des tirets."),
+  description: z.string().trim().min(1, "La description est requise."),
+  productTypeId: z.string().min(1, "Le type de produit est requis."),
+});
+
+export async function createProductAction(formData: FormData): Promise<never> {
+  const parsed = productSchema.parse({
+    name: formData.get("name"),
+    sku: formData.get("sku"),
+    slug: formData.get("slug"),
+    description: formData.get("description"),
+    productTypeId: formData.get("productTypeId"),
+  });
+
+  await actionRequirePermission("products:create", async (context) => {
+    const productType = await db.orm.public.ProductTypeConfig.where({
+      id: parsed.productTypeId,
+    }).first();
+
+    if (!productType || !productType.isActive) {
+      throw new Error("Le type de produit sélectionné est introuvable ou inactif.");
+    }
+    if (context.level < productType.minRoleLevelCreate) {
+      throw new Error("Votre rôle ne permet pas de créer ce type de produit.");
+    }
+
+    await db.orm.public.Product.create({
+      name: parsed.name,
+      sku: parsed.sku,
+      slug: parsed.slug,
+      description: parsed.description,
+      images: [],
+      productTypeId: productType.id,
+      userId: context.user.id,
+      createdBy: context.user.id,
+    });
+  });
+
+  revalidatePath("/roles/admin/admin-product");
+  redirect("/roles/admin/admin-product?productCreated=1");
+}
+
 export async function createProductVariantAction(formData: FormData): Promise<never> {
   const parsed = productVariantSchema.parse({
     productId: formData.get("productId"),

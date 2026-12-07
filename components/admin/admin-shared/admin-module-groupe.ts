@@ -1,6 +1,6 @@
-// lib/constants/super_admin-shortcuts.ts
+// components/admin/admin-shared/admn-module-groupe.ts
 /**
- * Configuration statique des raccourcis du portail super_admin.
+ * Configuration statique des raccourcis du portail admin.
  *
  * - Séparée du composant pour respecter DRY et la testabilité.
  * - Chaque groupe possède des modules spécifiques à son domaine.
@@ -186,8 +186,8 @@ export const ADMIN_MODULE_GROUPS: AdminModuleGroup[] = [
     modules: [
       {
         title: "Dashboard Produits",
-        description: "Vue opérationnelle avec KPIs, filtres et liste paginée du catalogue.",
-        href: "/admin/products",
+        description: "Vue detaillée et opérationnelle avec KPIs, filtres et liste paginée du catalogue.",
+        href: "/roles/admin/admin-product",
         cta: "Consulter",
         icon: PackageSearch,
         tone: "text-cyan-200",
@@ -195,7 +195,7 @@ export const ADMIN_MODULE_GROUPS: AdminModuleGroup[] = [
       {
         title: "Nouveau Produit",
         description: "Wizard de création 7 étapes : produit, variantes, prix, stock, médias, SEO.",
-        href: "/admin/products/new",
+        href: "/roles/admin/admin-product/crud-product",
         cta: "Créer",
         icon: PackagePlus,
         tone: "text-emerald-500",

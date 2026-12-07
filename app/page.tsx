@@ -14,7 +14,7 @@ export default async function Home() {
         <div className="mx-auto flex max-w-7xl flex-col gap-8 px-4 md:flex-row md:gap-10">
           <Sidebar />
           <div id="articles" className="min-w-0 flex-1">
-            <h2 className="text-3xl font-playfair font-bold uppercase mb-10 text-center">
+            <h2 className="text-3xl font-playfair font-bold uppercase mb-10 text-center text-cyan-400">
               ARTICLES
             </h2>
             <Suspense fallback={<div className="text-center text-cyan-400 text-lg">Chargement des produits...</div>}>

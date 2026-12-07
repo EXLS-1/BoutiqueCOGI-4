@@ -9,7 +9,7 @@ import { getServerRBACSession } from "@/lib/auth/server";
 import {
   ADMIN_MODULE_GROUPS,
   resolveAdminGroup,
-} from "@/components/admin/admin-shared/admin-constant-nav";
+} from "@/components/admin/admin-shared/admin-module-groupe";
 import { hasFreshAdminPinEntry, isPinEnabled } from "@/lib/pin/admin-pin";
 
 export const metadata = {
@@ -60,7 +60,7 @@ function AdminPageFallback() {
 async function AdminPageContent({ searchParams }: AdminPageProps) {
   /* -------- 1. Authentification ------------------------------------ */
   const session = await getServerRBACSession();
-  if (!session) redirect("/auth/sign-in?callbackUrl=/admin");
+  if (!session) redirect("/auth/sign-in?callbackUrl=/roles/admin");
 
   /* -------- 2. Autorisation RBAC (niveaux 1–2) -------------------- */
   if (session.level > 2) redirect("/unauthorized");

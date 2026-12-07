@@ -9,7 +9,7 @@
 
 import Link from "next/link";
 
-import type { AdminModule } from "@/components/admin/admin-shared/admin-constant-nav";
+import type { AdminModule } from "@/components/admin/admin-shared/admin-module-groupe";
 import { cn } from "@/components/ui/cn";
 
 export type AdminModuleNavProps = {

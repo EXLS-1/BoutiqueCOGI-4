@@ -12,7 +12,7 @@
 import Link from "next/link";
 import { Shield } from "lucide-react";
 import { SignOutButton } from "@/components/auth/signout-button";
-import type { AdminModuleGroup } from "@/components/admin/admin-shared/admin-constant-nav";
+import type { AdminModuleGroup } from "@/components/admin/admin-shared/admin-module-groupe";
 import { cn } from "@/components/ui/cn";
 
 /** Identité minimale de la session RBAC affichée dans l'en-tête. */
