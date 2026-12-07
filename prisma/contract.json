@@ -9189,6 +9189,13 @@
                   "kind": "scalar"
                 }
               },
+              "image": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "isActive": {
                 "nullable": false,
                 "type": {
@@ -9336,6 +9343,9 @@
                 },
                 "id": {
                   "column": "id"
+                },
+                "image": {
+                  "column": "image"
                 },
                 "isActive": {
                   "column": "isActive"
@@ -21653,6 +21663,10 @@
                 "currency": {
                   "codecId": "pg/enum@1",
                   "dataType": "pg/enum",
+                  "default": {
+                    "kind": "literal",
+                    "value": "USD"
+                  },
                   "nullable": false,
                   "typeParams": {
                     "typeName": "Currency"
@@ -23629,6 +23643,11 @@
                   "codecId": "pg/uuid@1",
                   "dataType": "pg/uuid",
                   "nullable": false
+                },
+                "image": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
                 },
                 "isActive": {
                   "codecId": "pg/bool@1",
@@ -28848,7 +28867,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "580b23fbef457b0e9cf873598d627478bb816b462bcc4f15f66acb9c0964bf04"
+    "storageHash": "e6f5cf37c34155dc504a5e5f1ba736a0ce994c1db2dcbcb62d10261e003cc3a5"
   },
   "execution": {
     "executionHash": "aee4e23accc40ed342ace4f78a8166df5fcaccb78ac80e6c3955d176c2863e74",

@@ -216,7 +216,7 @@ export async function createOrUpdatePinAction(
     }
 
     await clearAdminPinVerification();
-    revalidatePath("/admin/settings/pin");
+    revalidatePath("/roles/admin/admin-security/pin");
     return { success: true, warning: result.warning };
   } catch (error) {
     console.error(

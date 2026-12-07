@@ -1,8 +1,14 @@
 // app/page.tsx
 
 import { Suspense } from "react";
+import { Metadata } from "next";
 import Sidebar from "@/components/sidebar/sidebar";
 
+export const metadata: Metadata = {
+  metadataBase: new URL('http://localhost:3000'),
+  title: "Boutique COGI",
+  description: "Vente en ligne - Habillement et divers",
+};
 
 export default async function Home() {
 
@@ -31,7 +37,6 @@ export default async function Home() {
             <h2 className="text-3xl font-playfair font-bold uppercase mb-6">
               NEWSLETTER
             </h2>
-
           </div>
         </div>
       </section>

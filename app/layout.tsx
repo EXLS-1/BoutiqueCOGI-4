@@ -1,7 +1,8 @@
 ﻿// app/layout.tsx
+
 import { Metadata } from "next";
 import { ClerkProvider } from "@clerk/nextjs";
-import "./globals.css";
+import "@/app/globals.css";
 import React, { Suspense } from "react";
 import Navbar from "@/components/navbar/navbar";
 import Navbar2 from "@/components/navbar/navbar2";

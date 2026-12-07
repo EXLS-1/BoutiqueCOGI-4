@@ -1,3 +1,5 @@
+// components/admin/admin-product/admin-product-crud.tsx
+
 "use client";
 
 import * as React from "react";
@@ -247,6 +249,21 @@ export function AdminProductCrud({
                     required
                   />
                 </div>
+                <div className="md:col-span-2">
+                  <label className="label" htmlFor="product-images">Images du produit</label>
+                  <input
+                    id="product-images"
+                    name="images"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/avif"
+                    multiple
+                    className="file-input file-input-bordered w-full"
+                    aria-describedby="product-images-help"
+                  />
+                  <p id="product-images-help" className="mt-1 text-sm text-muted-foreground">
+                    Jusqu&apos;à 8 images JPEG, PNG, WebP ou AVIF, 5 Mo maximum par image.
+                  </p>
+                </div>
                 {productTypes.length === 0 && (
                   <p className="text-sm text-muted-foreground md:col-span-2">
                     Aucun type de produit actif n&apos;est disponible.
@@ -318,6 +335,20 @@ export function AdminProductCrud({
                       defaultValue="0"
                       required
                     />
+                  </div>
+                  <div className="md:col-span-2">
+                    <label className="label" htmlFor="variant-image">Image du variant</label>
+                    <input
+                      id="variant-image"
+                      name="image"
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,image/avif"
+                      className="file-input file-input-bordered w-full"
+                      aria-describedby="variant-image-help"
+                    />
+                    <p id="variant-image-help" className="mt-1 text-sm text-muted-foreground">
+                      JPEG, PNG, WebP ou AVIF, 5 Mo maximum.
+                    </p>
                   </div>
                   <button
                     type="submit"

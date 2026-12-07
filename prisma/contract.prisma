@@ -595,6 +595,7 @@ namespace public {
     sku         String   @unique(map: "product_variant_sku_key")
     attributes  Json     @default(json`{}`)
     priceOffset Int      @default(0)
+    image       String?
     createdAt   DateTime @default(now())
     isActive    Boolean  @default(true)
 
@@ -1287,7 +1288,7 @@ namespace public {
     transactionId String                 @unique(map: "payment_audit_log_transactionId_key")
     orderId       String
     amount        Decimal(precision: 12, scale: 2)
-    currency      pg.enum(Currency)
+    currency      pg.enum(Currency)      @default("USD")
     status        pg.enum(PaymentAuditStatus)
     cinetpayCode  String?
     ipAddress     String?
