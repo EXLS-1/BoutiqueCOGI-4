@@ -127,3 +127,35 @@ export default function Navbar() {
     </nav>
   );
 }
+
+export function NavbarSkeleton() {
+  return (
+    <nav
+      className="h-14 border-b border-cyan-200 bg-cyan-100 backdrop-blur-lg"
+    >
+      <div className="mx-auto flex h-full max-w-7xl items-center justify-between px-4">
+        <div className="flex items-center gap-2">
+          <span className="font-playfair font-bold text-3xl text-red-500 hover:text-cyan-400 transition-colors">
+            COGI
+          </span>
+        </div>
+        <div className="hidden md:flex items-center gap-6 text-sm font-medium text-cyan-400">
+          <div className="hidden md:flex items-center gap-6 text-sm font-medium text-cyan-400" />
+          <div className="hidden md:flex items-center gap-6 text-sm font-medium text-cyan-400" />
+          <div className="hidden md:flex items-center gap-6 text-sm font-medium text-cyan-400" />
+          <div className="hidden md:flex items-center gap-6 text-sm font-medium text-cyan-400" />
+        </div>
+        <div className="flex items-center gap-3 text-cyan-400">
+          <div className="h-6 w-24 rounded bg-gray-200 animate-pulse" />
+          <div className="h-6 w-24 rounded bg-gray-200 animate-pulse" />
+          <div className="h-6 w-24 rounded bg-gray-200 animate-pulse" />
+          <div className="h-6 w-24 rounded bg-gray-200 animate-pulse" />
+        </div>
+        <div className="flex items-center gap-3 text-cyan-400">
+          <div className="h-6 w-24 rounded bg-gray-200 animate-pulse" />
+          <div className="h-6 w-24 rounded bg-gray-200 animate-pulse" />
+        </div>
+      </div>
+    </nav>
+  );
+}

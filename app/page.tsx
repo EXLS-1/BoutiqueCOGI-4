@@ -2,7 +2,6 @@
 
 import { Suspense } from "react";
 import { Metadata } from "next";
-import Sidebar from "@/components/sidebar/sidebar";
 
 export const metadata: Metadata = {
   metadataBase: new URL('http://localhost:3000'),
@@ -18,7 +17,6 @@ export default async function Home() {
 
       <section className="min-h-75 bg-white py-10 md:py-16">
         <div className="mx-auto flex max-w-7xl flex-col gap-8 px-4 md:flex-row md:gap-10">
-          <Sidebar />
           <div id="articles" className="min-w-0 flex-1">
             <h2 className="text-3xl font-playfair font-bold uppercase mb-10 text-center text-cyan-400">
               ARTICLES

@@ -1,5 +1,3 @@
-﻿// app/layout.tsx
-
 import { Metadata } from "next";
 import { ClerkProvider } from "@clerk/nextjs";
 import "@/app/globals.css";
@@ -16,7 +14,6 @@ export const metadata: Metadata = {
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  
 
   return (
     <ClerkProvider>
@@ -24,18 +21,20 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <body className="font-sans">
           <SidebarToggleProvider>
             <div className="group/navigation sticky top-0 z-50">
-              <Navbar />
-              <Navbar2 />
+             <Suspense >
+                <Navbar />
+                <Navbar2 />
+             </Suspense>
+                
             </div>
-            <Suspense fallback={<div className="min-h-screen pt-14">Chargement...</div>}>
-              <main className="min-h-screen pt-14">
+            <main className="min-h-screen pt-14">
+              <Suspense fallback={null}>
                 {children}
-                {/* Chargez vos scripts ici de manière optimisée */}
-              </main>
-            </Suspense>
+              </Suspense>
+            </main>
           </SidebarToggleProvider>
-          <Suspense fallback={<div className="min-h-32 animate-pulse bg-gray-100" aria-hidden="true" />}>
-            <Footer/>
+          <Suspense >
+            <Footer />
           </Suspense>
         </body>
       </html>

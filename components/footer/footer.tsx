@@ -3,12 +3,6 @@
 import Link from "next/link";
 import {connection} from "next/server";
 
-const footerLinks = [
-  { href: "/", label: "Accueil" },
-  { href: "/#articles", label: "Articles" },
-  { href: "/#newsletter", label: "Newsletter" },
-  { href: "/profile", label: "Mon compte" },
-];
 
 export async function Footer() {
   await connection();   // 👈 marks this component as request‑bound
@@ -23,29 +17,15 @@ export async function Footer() {
           COGI
         </Link>
 
-        <nav aria-label="Navigation de pied de page">
-          <ul className="flex flex-wrap gap-x-6 gap-y-3">
-            {footerLinks.map(({ href, label }) => (
-              <li key={label}>
-                <Link
-                  href={href}
-                  className="text-sm font-medium text-cyan-800 hover:text-red-600 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-700"
-                >
-                  {label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-
         <p className="text-sm text-cyan-800">
           &copy; {year}. Tous droits réservés.
         </p>
-      </div>
-      <div className="flex gap-6">
-        <a href="/terms of sale" className="text-cyan-500 hover:text-rose-500 text-lg transition-colors">Politique de Vente</a>
-        <a href="/terms of use" className="text-cyan-500 hover:text-rose-500 text-lg transition-colors">Condition Générale</a>
-        <a href="/privacy" className="text-cyan-500 hover:text-rose-500 text-lg transition-colors">Confidentialité</a>
+    
+        <div className="flex gap-6">
+          <a href="/terms of sale" className="text-cyan-500 hover:text-rose-500 text-lg transition-colors">Politique de Vente</a>
+          <a href="/terms of use" className="text-cyan-500 hover:text-rose-500 text-lg transition-colors">Condition Générale</a>
+          <a href="/privacy" className="text-cyan-500 hover:text-rose-500 text-lg transition-colors">Confidentialité</a>
+        </div>
       </div>
     </footer>
   );

@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { useUser, useReverification } from '@clerk/nextjs';
-import { recordPasswordChange } from '@/server/actions/update-password-metadata';
+import { recordPasswordChange } from '@/server/actions/update-password-metadata-actions';
 
 export default function UpdatedPassword() {
   const { user } = useUser();

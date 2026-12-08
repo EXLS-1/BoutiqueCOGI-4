@@ -31,7 +31,7 @@ export function RolePermissionPanel({
   return (
     <section className="space-y-4">
       <header>
-        <h2 className="text-xl font-semibold">Matrice des permissions</h2>
+        <h2 className="text-xl font-semibold text-emerald-400">Matrice des permissions</h2>
         <p className="text-sm text-muted-foreground">
           Permissions effectives selon le contrat, consultées par {actor.role}.
         </p>
@@ -51,11 +51,11 @@ export function RolePermissionPanel({
           </caption>
           <thead>
             <tr className="border-b">
-              <th scope="col" className="p-2 text-left font-medium">
+              <th scope="col" className="p-2 bg-cyan-100 text-left font-medium text-bold text-cyan-500">
                 Permission
               </th>
               {MANAGED_ROLES_2_TO_6.map((role) => (
-                <th key={role} scope="col" className="p-2 text-left font-medium">
+                <th key={role} scope="col" className="p-2 bg-cyan-100 text-left font-medium text-bold text-cyan-500">
                   {ROLE_META[role].label}
                 </th>
               ))}

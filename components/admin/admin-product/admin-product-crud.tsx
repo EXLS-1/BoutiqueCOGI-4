@@ -19,7 +19,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   createProductAction,
   createProductVariantAction,
-} from "@/server/actions/admin-products";
+} from "@/server/actions/admin-products-actions";
 
 export interface AdminProductRow {
   id: string;
@@ -170,22 +170,22 @@ export function AdminProductCrud({
 
   return (
     <div className="space-y-4">
-      <h2 className="text-xl font-semibold">Gestion des produits et des variants</h2>
+      <h2 className="text-xl font-semibold">Création des nouveaux produits et des nouveaux variants</h2>
       <div role="status" className="sr-only">
         {sortStatus}
       </div>
 
       <Tabs defaultValue="crud">
         <TabsList label="Gestion des produits et des variants">
-          <TabsTrigger value="crud">CRUD Produit</TabsTrigger>
+          <TabsTrigger value="crud">CRUD</TabsTrigger>
           <TabsTrigger value="products">Produit</TabsTrigger>
           <TabsTrigger value="variants">Variant</TabsTrigger>
         </TabsList>
 
         <TabsContent value="crud">
           <section className="space-y-4">
-            <div className="rounded-md border bg-card p-4">
-              <h3 className="mb-3 font-medium">CREATION D&apos;UN PRODUIT</h3>
+            <div className="rounded-md border border-cyan-400 bg-turquoise p-4">
+              <h3 className="mb-3 font-bold text-cyan-500">CREATION D&apos;UN PRODUIT</h3>
               <form action={createProductAction} className="grid gap-4 md:grid-cols-2">
                 <div>
                   <label className="label" htmlFor="product-name">Nom</label>
@@ -193,7 +193,7 @@ export function AdminProductCrud({
                     id="product-name"
                     name="name"
                     type="text"
-                    className="input input-bordered w-full"
+                    className="input input-bordered border-cyan-400 text-cyan-400 bg-cyan-100 w-full"
                     required
                     maxLength={200}
                   />
@@ -204,7 +204,7 @@ export function AdminProductCrud({
                     id="product-sku"
                     name="sku"
                     type="text"
-                    className="input input-bordered w-full"
+                    className="input input-bordered border-cyan-400 text-cyan-400 bg-cyan-100 w-full"
                     required
                     maxLength={100}
                   />
@@ -215,7 +215,7 @@ export function AdminProductCrud({
                     id="product-slug"
                     name="slug"
                     type="text"
-                    className="input input-bordered w-full"
+                    className="input input-bordered border-cyan-400 text-cyan-400 bg-cyan-100 w-full"
                     required
                     maxLength={200}
                     pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
@@ -226,7 +226,7 @@ export function AdminProductCrud({
                   <select
                     id="product-type"
                     name="productTypeId"
-                    className="select select-bordered w-full"
+                    className="select select-bordered border-cyan-400 text-cyan-400 bg-cyan-100 w-full"
                     required
                     defaultValue=""
                     disabled={productTypes.length === 0}
@@ -244,7 +244,7 @@ export function AdminProductCrud({
                   <textarea
                     id="product-description"
                     name="description"
-                    className="textarea textarea-bordered w-full"
+                    className="textarea textarea-bordered border-cyan-400 text-cyan-400 bg-cyan-100 w-full"
                     rows={3}
                     required
                   />
@@ -257,7 +257,7 @@ export function AdminProductCrud({
                     type="file"
                     accept="image/jpeg,image/png,image/webp,image/avif"
                     multiple
-                    className="file-input file-input-bordered w-full"
+                    className="file-input file-input-bordered border-cyan-400 text-cyan-400 bg-cyan-100 w-full"
                     aria-describedby="product-images-help"
                   />
                   <p id="product-images-help" className="mt-1 text-sm text-muted-foreground">
@@ -271,10 +271,12 @@ export function AdminProductCrud({
                 )}
                 <button
                   type="submit"
-                  className="btn btn-primary md:col-span-2 md:justify-self-start"
+                  className="h-8 w-42 md:col-span-2 md:justify-self-start bg-cyan-400 text-white shadow-sm transition-all duration-300 hover:bg-rose-500 active:scale-95"
                   disabled={productTypes.length === 0}
                 >
-                  Créer le produit
+                  <span className="font-medium">
+                    Créer ce produit
+                  </span>
                 </button>
               </form>
             </div>
@@ -288,7 +290,7 @@ export function AdminProductCrud({
                     <select
                       id="variant-product"
                       name="productId"
-                      className="select select-bordered w-full"
+                      className="select select-bordered border-cyan-400 text-cyan-400 bg-cyan-100 w-full"
                       required
                       defaultValue=""
                     >

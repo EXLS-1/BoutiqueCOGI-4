@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { ProductVariantDetail } from "@/components/products/product-variant-detail";
-import { getPublicProductVariant } from "@/server/service/products";
+import { getPublicProductVariant } from "@/server/service/products-service";
 
 interface ProductVariantPageProps {
   params: Promise<{ id: string }>;

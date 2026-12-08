@@ -3,7 +3,7 @@ import { connection } from "next/server";
 import { ProductCatalogExplorer } from "@/components/products/product-catalog-explorer";
 import { ProductPublicationQueue } from "@/components/products/product-publication-queue";
 import { resolveAuthContext } from "@/lib/auth/server";
-import { getPublicProductCatalog, getProductPublicationQueue } from "@/server/service/products";
+import { getPublicProductCatalog, getProductPublicationQueue } from "@/server/service/products-service";
 
 export const metadata: Metadata = {
   title: "Nos produits | Boutique COGI",

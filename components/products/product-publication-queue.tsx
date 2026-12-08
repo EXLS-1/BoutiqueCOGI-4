@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { publishProductAction } from "@/server/actions/products";
+import { publishProductAction } from "@/server/actions/products-actions";
 import type { PublicationQueueItem } from "@/lib/products/types";
 import { Button } from "@/components/ui/button";
 

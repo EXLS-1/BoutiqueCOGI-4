@@ -27,7 +27,7 @@ import {
   toggleRoleActiveAction,
   toggleRoleSystemAction,
   unblockRoleConfigAction,
-} from "@/app/roles/admin/admin-role/actions";
+} from "@/server/actions/admin-role-actions";
 import {
   ActionFeedbackBanner,
   DateCell,

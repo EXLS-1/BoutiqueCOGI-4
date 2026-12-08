@@ -511,7 +511,7 @@ export const ADMIN_MODULE_GROUPS: AdminModuleGroup[] = [
       {
         title: "Role - Configuration",
         description: "",
-        href: "/admin/roles",
+        href: "/roles/admin/admin-role",
         cta: "Afficher",
         icon: Shield,
         tone: "text-cyan-200",
@@ -519,7 +519,7 @@ export const ADMIN_MODULE_GROUPS: AdminModuleGroup[] = [
        {
         title: "Role - Permissions",
         description: "",
-        href: "/admin/role_permissions",
+        href: "/roles/admin/role_permissions",
         cta: "Afficher",
         icon: UserCog,
         tone: "text-violet-500",
@@ -527,7 +527,7 @@ export const ADMIN_MODULE_GROUPS: AdminModuleGroup[] = [
       {
         title: "Role - Restrictions",
         description: "",
-        href: "/admin/role_restrictions",
+        href: "/roles/admin/role_restrictions",
         cta: "Afficher",
         icon: ShieldCheck,
         tone: "text-cyan-500",
@@ -535,7 +535,7 @@ export const ADMIN_MODULE_GROUPS: AdminModuleGroup[] = [
       {
         title: "Roles - attributs & audit ",
         description: "Contrôler les changements de droits et les opérations critiques.",
-        href: "/admin/role_audit",
+        href: "/roles/admin/role_audit",
         cta: "Afficher",
         icon: FileClock,
         tone: "text-amber-500",
@@ -615,7 +615,7 @@ export const ADMIN_MODULE_GROUPS: AdminModuleGroup[] = [
       {
         title: "Rôles et permissions",
         description: "Configurer les rôles disponibles et leurs permissions.",
-        href: "/admin/role",
+        href: "/roles/admin/admin-role",
         cta: "Rôles",
         icon: ShieldCheck,
         tone: "text-cyan-200",
