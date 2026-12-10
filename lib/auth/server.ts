@@ -25,6 +25,10 @@ import { auth, currentUser } from "@clerk/nextjs/server";
 import { db } from "@/prisma/db";
 import { generateUUIDv7 } from "@/lib/utils/uuid";
 import {
+  hasClerkSecondFactor,
+  requiresClerkSecondFactor,
+} from "@/lib/auth/clerk-mfa";
+import {
   // Types
   type Role,
   type PermissionCode,
@@ -161,21 +165,6 @@ function extractClerkRole(claims: unknown): Role | null {
   return null;
 }
 
-function isClerkSecondFactorSatisfied(
-  claims: unknown,
-  dbTwoFactorEnabled: boolean,
-): boolean {
-  if (!dbTwoFactorEnabled) return true;
-  if (!claims || typeof claims !== "object") return false;
-  const record = claims as Record<string, unknown>;
-  // Clerk v5+ factor verification age: [firstFactorAge, secondFactorAge]
-  if (Array.isArray(record.fva) && record.fva.length >= 2) {
-    const secondFactorAge = record.fva[1];
-    return typeof secondFactorAge === "number" && secondFactorAge >= 0;
-  }
-  return false;
-}
-
 /**
  * Cache React par requête pour dédupliquer la résolution de session Clerk + Prisma ORM 8.
  */
@@ -253,10 +242,7 @@ const _cachedGetSession = cache(async (): Promise<ClerkPrismaSession | null> => 
   return {
     clerkUserId,
     sessionId: sessionId ?? null,
-    is2FAVerified: isClerkSecondFactorSatisfied(
-      sessionClaims,
-      Boolean(dbUser.userSecurity?.twoFactorEnabled),
-    ),
+    is2FAVerified: hasClerkSecondFactor(sessionClaims),
     user: {
       id: dbUser.id,
       clerkId: dbUser.clerkId,
@@ -381,6 +367,13 @@ export async function guardAuth(
 
   if (!context) {
     redirect(redirectTo);
+  }
+
+  if (
+    requiresClerkSecondFactor(context.user.level) &&
+    !context.is2FAVerified
+  ) {
+    redirect("/auth/verify-2fa");
   }
 
   return context;
@@ -557,6 +550,17 @@ export async function actionRequireAuth<T>(
       "Authentification requise.",
       "UNAUTHENTICATED",
       401,
+    );
+  }
+
+  if (
+    requiresClerkSecondFactor(context.user.level) &&
+    !context.is2FAVerified
+  ) {
+    throw new AuthorizationError(
+      "La vérification multifacteur Clerk est requise pour ce rôle.",
+      "MFA_REQUIRED",
+      403,
     );
   }
 
@@ -1121,6 +1125,7 @@ export async function getServerRBACSession() {
     level,
     userId: id,
     roleCode: role,
+    is2FAVerified: context.is2FAVerified,
     user: {
       id,
       name: context.user.name,

@@ -1,7 +1,6 @@
 // app/roles/admin/page.tsx
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { AdminPinGate } from "@/components/admin/admin-shared/admin-pin-gate";
 import { AdminModuleMain } from "@/components/admin/admin-shared/admin-module-main";
 import { AdminModuleNav } from "@/components/admin/admin-shared/admin-module-nav";
 import { AdminModuleSidebar } from "@/components/admin/admin-shared/admin-module-sidebar";
@@ -10,7 +9,6 @@ import {
   ADMIN_MODULE_GROUPS,
   resolveAdminGroup,
 } from "@/components/admin/admin-shared/admin-module-groupe";
-import { hasFreshAdminPinEntry, isPinEnabled } from "@/lib/pin/admin-pin";
 
 export const metadata = {
   title: "Administration Système Général | Central Security",
@@ -64,19 +62,13 @@ async function AdminPageContent({ searchParams }: AdminPageProps) {
 
   /* -------- 2. Autorisation RBAC (niveaux 1–2) -------------------- */
   if (session.level > 2) redirect("/unauthorized");
-
-  /* -------- 3. Fraîcheur du code PIN ------------------------------ */
-  const pinEnabled = await isPinEnabled();
-  const pinEntryFresh = pinEnabled
-    ? await hasFreshAdminPinEntry(session.userId)
-    : true;
+  if (!session.is2FAVerified) redirect("/auth/verify-2fa");
 
   /* -------- 4. Résolution du groupe actif depuis l'URL ------------ */
   const { group } = await searchParams;
   const activeGroup = resolveAdminGroup(group);
 
-  return pinEntryFresh ? (
-    /* Contenu principal */
+  return (
     <div className="mt-8 grid gap-6 lg:grid-cols-[16rem_minmax(0,1fr)]">
       <div className="sticky top-28 self-start">
         <AdminModuleSidebar
@@ -89,11 +81,6 @@ async function AdminPageContent({ searchParams }: AdminPageProps) {
         <AdminModuleNav modules={activeGroup.modules} />
         <AdminModuleMain group={activeGroup} />
       </div>
-    </div>
-  ) : (
-    /* Portail PIN — seule chose visible si le code n'est pas frais */
-    <div className="mt-8">
-      <AdminPinGate />
     </div>
   );
 }

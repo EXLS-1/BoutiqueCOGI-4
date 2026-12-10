@@ -2,11 +2,13 @@
 
 import "server-only";
 
+import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { redirect, unstable_rethrow } from "next/navigation";
 import { connection } from "next/server";
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { db } from "@/prisma/db";
+import { hasClerkSecondFactor } from "@/lib/auth/clerk-mfa";
 import {
   ROLES,
   ROLE_LEVELS,
@@ -16,13 +18,13 @@ import {
   type Role,
 } from "@/lib/rbac/rbac";
 import {
-  RESTRICTIONS,
+  RESTRICTION_MATRIX,
   getGrantedPermissions,
   hasRestriction,
   type PermissionCode,
   type RestrictionCode,
 } from "@/lib/rbac/rbac-permissions";
-import { SwitchProvider } from "@/components/providers/switch-provider";
+import { SwitchProvider } from "@/components/providers/switch-providers";
 
 interface ProtectedLayoutProps {
   children: ReactNode;
@@ -52,7 +54,7 @@ export const metadata: Metadata = {
 
 function buildRestrictionMap(role: Role): Record<RestrictionCode, boolean> {
   const map = {} as Record<RestrictionCode, boolean>;
-  for (const code of RESTRICTIONS) {
+  for (const code of Object.keys(RESTRICTION_MATRIX[role]) as RestrictionCode[]) {
     map[code] = hasRestriction(role, code);
   }
   return map;
@@ -74,7 +76,7 @@ async function resolveStrictStaffLayoutContext(): Promise<
   | { ok: false; reason: GuardFailureReason }
 > {
   try {
-    const { userId: clerkUserId } = await auth();
+    const { userId: clerkUserId, sessionClaims } = await auth();
     if (!clerkUserId) {
       return { ok: false, reason: "unauthenticated" };
     }
@@ -143,10 +145,8 @@ async function resolveStrictStaffLayoutContext(): Promise<
       return { ok: false, reason: "forbidden_role" };
     }
 
-    // 4. Contrôle 2FA piloté par la sécurité utilisateur en base (si activé/requis)
-    const is2FAVerified =
-      typeof security?.is2FAVerified === "boolean" ? security.is2FAVerified : true;
-    if (!is2FAVerified) {
+    // Clerk's signed session claim is the source of truth for MFA completion.
+    if (!hasClerkSecondFactor(sessionClaims)) {
       return { ok: false, reason: "2fa_required" };
     }
 

@@ -32,6 +32,10 @@ dialog:modal {
   overscroll-behavior: contain;
 }
 
+dialog.admin-step-up-dialog[open] {
+  margin: auto;
+}
+
 dialog::backdrop {
   overflow: hidden;
   overscroll-behavior: contain;

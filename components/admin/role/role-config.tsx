@@ -8,6 +8,7 @@ import { ModalDialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
+import { useAdminStepUp } from "@/components/admin/admin-shared/admin-step-up-provider";
 import { Switch } from "@/components/ui/switch";
 import {
   SortableTableHead,
@@ -48,6 +49,7 @@ interface RoleConfigPanelProps {
 
 export function RoleConfigPanel({ actor, configs }: RoleConfigPanelProps) {
   const isSuperAdmin = actor.role === ROLES.SUPER_ADMIN;
+  const requestStepUpPin = useAdminStepUp();
   const captionId = React.useId();
 
   const [accountQuery, setAccountQuery] = React.useState("");
@@ -114,9 +116,15 @@ export function RoleConfigPanel({ actor, configs }: RoleConfigPanelProps) {
     });
   }, [configs, accountQuery, activeFilter, sortCol, sortDir]);
 
-  const handleToggleSystem = (rc: RoleConfigRowDTO, next: boolean) => {
+  const handleToggleSystem = async (rc: RoleConfigRowDTO, next: boolean) => {
+    const stepUpPin = await requestStepUpPin("Modifier la configuration système d'un rôle");
+    if (!stepUpPin) return;
     startTransition(async () => {
-      const res = await toggleRoleSystemAction({ role: rc.role, value: next });
+      const res = await toggleRoleSystemAction({
+        role: rc.role,
+        value: next,
+        stepUpPin,
+      });
       setFeedback(
         res.ok
           ? { type: "success", text: res.message }
@@ -125,9 +133,15 @@ export function RoleConfigPanel({ actor, configs }: RoleConfigPanelProps) {
     });
   };
 
-  const handleToggleActive = (rc: RoleConfigRowDTO, next: boolean) => {
+  const handleToggleActive = async (rc: RoleConfigRowDTO, next: boolean) => {
+    const stepUpPin = await requestStepUpPin("Modifier l'activation d'un rôle");
+    if (!stepUpPin) return;
     startTransition(async () => {
-      const res = await toggleRoleActiveAction({ role: rc.role, value: next });
+      const res = await toggleRoleActiveAction({
+        role: rc.role,
+        value: next,
+        stepUpPin,
+      });
       setFeedback(
         res.ok
           ? { type: "success", text: res.message }
@@ -136,13 +150,16 @@ export function RoleConfigPanel({ actor, configs }: RoleConfigPanelProps) {
     });
   };
 
-  const submitBlock = (e: React.FormEvent) => {
+  const submitBlock = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!blockModalRole) return;
+    const stepUpPin = await requestStepUpPin("Bloquer un rôle");
+    if (!stepUpPin) return;
     startTransition(async () => {
       const res = await blockRoleConfigAction({
         role: blockModalRole.role,
         reason: reasonInput,
+        stepUpPin,
       });
       if (res.ok) {
         setFeedback({ type: "success", text: res.message });
@@ -154,13 +171,16 @@ export function RoleConfigPanel({ actor, configs }: RoleConfigPanelProps) {
     });
   };
 
-  const submitUnblock = (e: React.FormEvent) => {
+  const submitUnblock = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!unblockModalRole) return;
+    const stepUpPin = await requestStepUpPin("Débloquer un rôle");
+    if (!stepUpPin) return;
     startTransition(async () => {
       const res = await unblockRoleConfigAction({
         role: unblockModalRole.role,
         reason: reasonInput,
+        stepUpPin,
       });
       if (res.ok) {
         setFeedback({ type: "success", text: res.message });

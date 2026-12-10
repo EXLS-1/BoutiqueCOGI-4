@@ -4,6 +4,7 @@ import { unstable_rethrow } from "next/navigation";
 import { connection } from "next/server";
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { db } from "@/prisma/db";
+import { hasClerkSecondFactor } from "@/lib/auth/clerk-mfa";
 import {
   ROLES,
   ROLE_LEVELS,
@@ -18,6 +19,7 @@ import type { AdminActorDTO, AdminActorRole } from "@/components/admin/role/type
 export type AdminAuthOutcome =
   | { status: "authorized"; actor: AdminActorDTO }
   | { status: "unauthenticated" }
+  | { status: "mfa_required" }
   | { status: "forbidden"; reason: string; userEmail?: string; currentRole?: Role }
   | { status: "blocked"; reason: string }
   | { status: "db_error"; message: string };
@@ -29,7 +31,7 @@ export type AdminAuthOutcome =
  */
 export async function resolveAdminRoleActor(): Promise<AdminAuthOutcome> {
   await connection();
-  const { userId: clerkUserId } = await auth();
+  const { userId: clerkUserId, sessionClaims } = await auth();
   if (!clerkUserId) {
     return { status: "unauthenticated" };
   }
@@ -129,6 +131,10 @@ export async function resolveAdminRoleActor(): Promise<AdminAuthOutcome> {
       };
     }
 
+    if (!hasClerkSecondFactor(sessionClaims)) {
+      return { status: "mfa_required" };
+    }
+
     const actorRole: AdminActorRole = effectiveRole;
     return {
       status: "authorized",
@@ -160,6 +166,11 @@ export async function requireAdminRoleActor(): Promise<AdminActorDTO> {
   if (outcome.status !== "authorized") {
     if (outcome.status === "unauthenticated") {
       throw new Error("Authentification requise.");
+    }
+    if (outcome.status === "mfa_required") {
+      throw new Error(
+        "La vérification multifacteur Clerk est requise pour cette opération.",
+      );
     }
     if (outcome.status === "db_error") {
       throw new Error(`Erreur base de données : ${outcome.message}`);

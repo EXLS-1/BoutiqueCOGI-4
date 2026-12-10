@@ -1,99 +1,57 @@
-// components/admin/admin-shared/admin-pin-management.tsx
-
 "use client";
 
-/**
- * Interface de gestion du PIN pour SUPER_ADMIN.
- *
- * - Afficher l'état actuel du PIN
- * - Créer/modifier le PIN
- * - Activer/désactiver le PIN
- */
-
-import { useState, useEffect } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import { useAdminStepUp } from "@/components/admin/admin-shared/admin-step-up-provider";
 import {
-  getPinInfoAction,
   createOrUpdatePinAction,
-  enablePinAction,
-  disablePinAction,
+  getPinInfoAction,
   type PinInfo,
 } from "@/lib/pin/admin-pin-actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Eye,
-  EyeOff,
-  KeyRound,
-  Loader2,
-  Shield,
-  ShieldOff,
-} from "lucide-react";
-
-/* ------------------------------------------------------------------ */
-/*  Composant                                                          */
-/* ------------------------------------------------------------------ */
+import { Eye, EyeOff, KeyRound, Loader2 } from "lucide-react";
 
 export function PinManagement() {
+  const requestStepUpPin = useAdminStepUp();
   const [pinInfo, setPinInfo] = useState<PinInfo | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
-
-  // Formulaire création/modification
   const [showForm, setShowForm] = useState(false);
   const [pin, setPin] = useState("");
   const [confirmPin, setConfirmPin] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
-  
-  // Etats pour afficher/masquer les PIN
   const [showPin, setShowPin] = useState(false);
   const [showConfirmPin, setShowConfirmPin] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
+  const pinMismatch = error === "Les codes PIN ne correspondent pas.";
 
-  // Retour visuel quand le champ contient une valeur saisie
-  const hasPinValue = pin.length > 0;
-  const hasConfirmPinValue = confirmPin.length > 0;
-
-  // Rafraîchit l'état du PIN (utilisé après une action réussie)
   const loadPinInfo = async () => {
+    setIsLoading(true);
     try {
-      const info = await getPinInfoAction();
-      setPinInfo(info);
-    } catch {
-      // Erreur réseau/action → le composant affiche « Accès refusé »
-      setPinInfo(null);
+      setPinInfo(await getPinInfoAction());
     } finally {
       setIsLoading(false);
     }
   };
 
-  // Chargement initial (pattern « fetch dans un effet » avec garde de montage)
   useEffect(() => {
     let cancelled = false;
-    const load = async () => {
-      try {
-        const info = await getPinInfoAction();
-        if (!cancelled) setPinInfo(info);
-      } catch {
-        if (!cancelled) setPinInfo(null);
-      } finally {
-        if (!cancelled) setIsLoading(false);
+    void getPinInfoAction().then((info) => {
+      if (!cancelled) {
+        setPinInfo(info);
+        setIsLoading(false);
       }
-    };
-    load();
+    });
     return () => {
       cancelled = true;
     };
   }, []);
 
-  const handleCreateOrUpdate = async () => {
-    if (pin.length !== 6) {
-      setError("Le PIN doit contenir exactement 6 caractères");
-      return;
-    }
+  const handleCreateOrUpdate = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
     if (pin !== confirmPin) {
-      setError("Les codes PIN ne correspondent pas");
+      setError("Les codes PIN ne correspondent pas.");
       return;
     }
 
@@ -102,72 +60,25 @@ export function PinManagement() {
     setSuccess(null);
 
     try {
-      const result = await createOrUpdatePinAction(pin);
+      const currentPin = pinInfo?.configured
+        ? await requestStepUpPin("Modifier votre PIN individuel")
+        : null;
+      if (pinInfo?.configured && !currentPin) return;
+
+      const result = await createOrUpdatePinAction(pin, currentPin ?? undefined);
       if (!result.success) {
-        setError(result.error || "Erreur lors de l'enregistrement du PIN");
+        setError(result.error || "Erreur lors de l'enregistrement du PIN.");
         return;
       }
 
-      setSuccess(
-        result.warning
-          ? `PIN enregistré — ${result.warning}`
-          : "PIN enregistré avec succès",
-      );
+      setSuccess("PIN individuel enregistré avec succès.");
       setShowForm(false);
       setPin("");
       setConfirmPin("");
       await loadPinInfo();
-    } catch {
-      setError("Erreur lors de l'enregistrement du PIN");
-    } finally {
-      setActionLoading(false);
-    }
-  };
-  const handleEnable = async () => {
-    setActionLoading(true);
-    setError(null);
-    setSuccess(null);
-
-    try {
-      const result = await enablePinAction();
-      if (result.success) {
-        setSuccess(result.warning ? `PIN activé — ${result.warning}` : "PIN activé");
-        await loadPinInfo();
-      } else {
-        setError(result.error || "Erreur lors de l'activation du PIN");
-      }
-    } catch {
-      setError("Erreur lors de l'activation du PIN");
-    } finally {
-      setActionLoading(false);
-    }
-  };
-
-  const handleDisable = async () => {
-    if (
-      !confirm(
-        "Désactiver le code PIN ? Les administrateurs n'auront plus besoin de saisir le code.",
-      )
-    ) {
-      return;
-    }
-
-    setActionLoading(true);
-    setError(null);
-    setSuccess(null);
-
-    try {
-      const result = await disablePinAction();
-      if (result.success) {
-        setSuccess(
-          result.warning ? `PIN désactivé — ${result.warning}` : "PIN désactivé",
-        );
-        await loadPinInfo();
-      } else {
-        setError(result.error || "Erreur lors de la désactivation du PIN");
-      }
-    } catch {
-      setError("Erreur lors de la désactivation du PIN");
+    } catch (actionError) {
+      console.error("[USER_STEP_UP_PIN_UI_ERROR]", actionError);
+      setError("Erreur lors de l'enregistrement du PIN.");
     } finally {
       setActionLoading(false);
     }
@@ -185,7 +96,10 @@ export function PinManagement() {
     return (
       <Card className="border-rose-200 bg-rose-50">
         <CardContent className="py-6">
-          <p className="text-rose-600">Accès refusé. Réservé au SUPER_ADMIN.</p>
+          <p className="text-rose-700" role="alert">
+            Impossible de charger votre configuration de sécurité. Actualisez
+            la page et réessayez.
+          </p>
         </CardContent>
       </Card>
     );
@@ -193,225 +107,161 @@ export function PinManagement() {
 
   return (
     <div className="space-y-6">
-      {/* État actuel */}
       <Card className="border-cyan-200 bg-white">
         <CardHeader>
-          <CardTitle className="text-slate-800">État actuel</CardTitle>
+          <CardTitle className="text-slate-800">Votre PIN individuel</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-4">
             <div>
-              <p className="font-medium text-slate-800">Statut</p>
-              <p className="text-sm text-slate-500">
-                {pinInfo.enabled ? "PIN activé" : "PIN désactivé"}
+              <p className="font-medium text-slate-800">État</p>
+              <p className="text-sm text-slate-600">
+                {pinInfo.configured
+                  ? "Configuré pour confirmer les opérations sensibles"
+                  : "À configurer avant toute opération sensible"}
               </p>
             </div>
-            {pinInfo.enabled ? (
-              <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-medium text-emerald-700">
-                Actif
-              </span>
-            ) : (
-              <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600">
-                Inactif
-              </span>
-            )}
+            <span
+              className={`rounded-full px-3 py-1 text-xs font-medium ${
+                pinInfo.configured
+                  ? "bg-emerald-100 text-emerald-800"
+                  : "bg-amber-100 text-amber-800"
+              }`}
+            >
+              {pinInfo.configured ? "Configuré" : "Non configuré"}
+            </span>
           </div>
 
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="font-medium text-slate-800">Configuration</p>
-              <p className="text-sm text-slate-500">
-                {pinInfo.configured ? "PIN configuré" : "Aucun PIN configuré"}
-              </p>
-            </div>
-          </div>
-
-          {pinInfo.updatedAt && (
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="font-medium text-slate-800">Dernière modification</p>
-                <p className="text-sm text-slate-500">
-                  {new Date(pinInfo.updatedAt).toLocaleString("fr-FR")}
-                </p>
-              </div>
-            </div>
+          {!pinInfo.configured && (
+            <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+              Les opérations sensibles restent bloquées tant que vous n’avez
+              pas défini votre PIN.
+            </p>
           )}
 
-          {pinInfo.updatedBy && (
-            <div className="flex items-center justify-between">
-              <p className="font-medium text-slate-800">Modifié par</p>
-              <p className="text-sm text-slate-500">{pinInfo.updatedBy}</p>
-            </div>
-          )}
-
-          {/* Messages */}
           {success && (
-            <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-600">
+            <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800" role="status">
               {success}
             </p>
           )}
-          {error && (
-            <p className="rounded-lg bg-rose-50 p-3 text-sm text-rose-600">
+          {error && !showForm && (
+            <p className="rounded-lg bg-rose-50 p-3 text-sm text-rose-700" role="alert">
               {error}
             </p>
           )}
         </CardContent>
       </Card>
 
-      {/* Actions */}
       <Card className="border-cyan-200 bg-white">
         <CardHeader>
-          <CardTitle className="text-slate-800">Actions</CardTitle>
+          <CardTitle className="text-slate-800">Gestion du PIN</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent>
           {!showForm ? (
-            <div className="flex flex-wrap gap-3">
-              {/* Créer / modifier le PIN */}
-              <Button
-                onClick={() => {
-                  setError(null);
-                  setSuccess(null);
-                  setShowForm(true);
-                }}
-                className="bg-cyan-600 text-white hover:bg-cyan-700"
-              >
-                <KeyRound className="mr-2 h-4 w-4" />
-                {pinInfo.configured ? "Modifier le PIN" : "Créer le PIN"}
-              </Button>
-
-              {/* Activer / désactiver le PIN */}
-              {pinInfo.configured &&
-                (pinInfo.enabled ? (
-                  <Button
-                    variant="outline"
-                    onClick={handleDisable}
-                    disabled={actionLoading}
-                    className="border-rose-200 text-rose-600 hover:bg-rose-50"
-                  >
-                    {actionLoading ? (
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    ) : (
-                      <ShieldOff className="mr-2 h-4 w-4" />
-                    )}
-                    Désactiver le PIN
-                  </Button>
-                ) : (
-                  <Button
-                    variant="outline"
-                    onClick={handleEnable}
-                    disabled={actionLoading}
-                    className="border-emerald-200 text-emerald-600 hover:bg-emerald-50"
-                  >
-                    {actionLoading ? (
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    ) : (
-                      <Shield className="mr-2 h-4 w-4" />
-                    )}
-                    Activer le PIN
-                  </Button>
-                ))}
-            </div>
+            <Button
+              type="button"
+              onClick={() => {
+                setError(null);
+                setSuccess(null);
+                setShowForm(true);
+              }}
+              className="bg-cyan-700 text-white hover:bg-cyan-800"
+            >
+              <KeyRound className="mr-2 h-4 w-4" aria-hidden="true" />
+              {pinInfo.configured ? "Modifier mon PIN" : "Créer mon PIN"}
+            </Button>
           ) : (
-            <div className="space-y-4">
-              {/* Champ PIN */}
+            <form onSubmit={handleCreateOrUpdate} className="space-y-5">
+              <p id="pin-rules" className="text-sm text-slate-600">
+                Choisissez 8 à 64 caractères imprimables, avec au moins une
+                lettre ou un chiffre et un caractère spécial. Le PIN est
+                individuel et ne peut pas être désactivé.
+              </p>
+
               <div className="space-y-2">
-                <label
-                  htmlFor="new-pin"
-                  className="block text-sm font-medium text-slate-700"
-                >
-                  Nouveau code PIN (6 caractères)
+                <label htmlFor="new-pin" className="block text-sm font-medium text-slate-800">
+                  Nouveau PIN
                 </label>
-                <div className="relative">
+                <div className="flex gap-2">
                   <Input
                     id="new-pin"
+                    name="newPin"
                     type={showPin ? "text" : "password"}
                     value={pin}
-                    onChange={(e) => setPin(e.target.value)}
-                    placeholder="Tapez votre code PIN"
-                    maxLength={6}
+                    onChange={(event) => {
+                      setPin(event.target.value);
+                      setError(null);
+                    }}
+                    minLength={8}
+                    maxLength={64}
+                    required
                     autoComplete="new-password"
-                    aria-label="Code PIN"
-                    className={`text-center text-lg font-mono tracking-widest pr-10 transition-colors ${
-                      pin.length > 0
-                        ? showPin
-                          ? "border-emerald-500 bg-emerald-50 text-emerald-900"
-                          : "border-emerald-500 bg-emerald-50 text-emerald-900"
-                        : "border-input"
-                    }`}
+                    aria-describedby={error ? "pin-rules pin-error" : "pin-rules"}
+                    className="min-h-12 text-base"
                   />
-                  <div className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 transition-opacity hover:text-slate-600">
-                    {showPin ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
-                  </div>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <Checkbox
-                    id="show-new-pin"
-                    checked={showPin}
-                    onCheckedChange={(checked) => setShowPin(checked === true)}
-                  />
-                  <label
-                    htmlFor="show-new-pin"
-                    className="text-sm text-slate-600 cursor-pointer select-none"
+                  <Button
+                    type="button"
+                    variant="outline"
+                    aria-label={showPin ? "Masquer le nouveau PIN" : "Afficher le nouveau PIN"}
+                    aria-pressed={showPin}
+                    onClick={() => setShowPin((visible) => !visible)}
                   >
-                    Afficher le code
-                  </label>
+                    {showPin ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
+                  </Button>
                 </div>
-                <p className="text-xs text-slate-500">
-                  6 caractères : alphanumériques + au moins un caractère spécial
-                </p>
               </div>
 
-              {/* Champ confirmation */}
               <div className="space-y-2">
-                <label
-                  htmlFor="confirm-new-pin"
-                  className="block text-sm font-medium text-slate-700"
-                >
-                  Confirmer le code PIN
+                <label htmlFor="confirm-new-pin" className="block text-sm font-medium text-slate-800">
+                  Confirmer le nouveau PIN
                 </label>
-                <div className="relative">
+                <div className="flex gap-2">
                   <Input
                     id="confirm-new-pin"
+                    name="confirmNewPin"
                     type={showConfirmPin ? "text" : "password"}
                     value={confirmPin}
-                    onChange={(e) => setConfirmPin(e.target.value)}
-                    placeholder="Confirmez votre code PIN"
-                    maxLength={6}
+                    onChange={(event) => {
+                      setConfirmPin(event.target.value);
+                      setError(null);
+                    }}
+                    minLength={8}
+                    maxLength={64}
+                    required
                     autoComplete="new-password"
-                    aria-label="Confirmer le code PIN"
-                    className={`text-center text-lg font-mono tracking-widest pr-10 transition-colors ${
-                      confirmPin.length > 0
-                        ? showConfirmPin
-                          ? "border-emerald-500 bg-emerald-50 text-emerald-900"
-                          : "border-emerald-500 bg-emerald-50 text-emerald-900"
-                        : "border-input"
-                    }`}
+                    aria-invalid={pinMismatch || undefined}
+                    aria-describedby={error ? "pin-rules pin-error" : "pin-rules"}
+                    className="min-h-12 text-base"
                   />
-                  <div className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 transition-opacity hover:text-slate-600">
-                    {showConfirmPin ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
-                  </div>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <Checkbox
-                    id="show-confirm-pin"
-                    checked={showConfirmPin}
-                    onCheckedChange={(checked) => setShowConfirmPin(checked === true)}
-                  />
-                  <label
-                    htmlFor="show-confirm-pin"
-                    className="text-sm text-slate-600 cursor-pointer select-none"
+                  <Button
+                    type="button"
+                    variant="outline"
+                    aria-label={
+                      showConfirmPin
+                        ? "Masquer la confirmation du PIN"
+                        : "Afficher la confirmation du PIN"
+                    }
+                    aria-pressed={showConfirmPin}
+                    onClick={() => setShowConfirmPin((visible) => !visible)}
                   >
-                    Afficher le code
-                  </label>
+                    {showConfirmPin ? (
+                      <EyeOff aria-hidden="true" />
+                    ) : (
+                      <Eye aria-hidden="true" />
+                    )}
+                  </Button>
                 </div>
               </div>
 
-              {/* Messages */}
-              {error && <p className="text-sm text-rose-600">{error}</p>}
+              {error && (
+                <p id="pin-error" className="text-sm text-rose-700" role="alert">
+                  {error}
+                </p>
+              )}
 
-              {/* Boutons */}
-              <div className="flex gap-3">
+              <div className="flex flex-wrap gap-3">
                 <Button
+                  type="button"
                   variant="outline"
                   onClick={() => {
                     setShowForm(false);
@@ -425,17 +275,17 @@ export function PinManagement() {
                   Annuler
                 </Button>
                 <Button
-                  onClick={handleCreateOrUpdate}
-                  disabled={pin.length !== 6 || confirmPin.length !== 6 || actionLoading}
-                  className="bg-emerald-600 text-white hover:bg-emerald-700"
+                  type="submit"
+                  disabled={actionLoading}
+                  className="bg-emerald-700 text-white hover:bg-emerald-800"
                 >
-                  {actionLoading ? (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  ) : null}
-                  {pinInfo.configured ? "Modifier" : "Créer"}
+                  {actionLoading && (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+                  )}
+                  {pinInfo.configured ? "Enregistrer le nouveau PIN" : "Créer mon PIN"}
                 </Button>
               </div>
-            </div>
+            </form>
           )}
         </CardContent>
       </Card>

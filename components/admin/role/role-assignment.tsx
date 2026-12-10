@@ -15,6 +15,7 @@ import { ModalDialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
+import { useAdminStepUp } from "@/components/admin/admin-shared/admin-step-up-provider";
 import {
   SortableTableHead,
   Table,
@@ -71,6 +72,7 @@ export function RoleAssignmentPanel({
   assignableAccounts,
 }: RoleAssignmentProps) {
   const isSuperAdmin = actor.role === ROLES.SUPER_ADMIN;
+  const requestStepUpPin = useAdminStepUp();
   const captionId = React.useId();
 
   const [search, setSearch] = React.useState("");
@@ -164,14 +166,17 @@ export function RoleAssignmentPanel({
     setAssignModalOpen(true);
   };
 
-  const submitAssign = (e: React.FormEvent) => {
+  const submitAssign = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!assignUserId) return;
+    const stepUpPin = await requestStepUpPin("Attribuer ou modifier un rôle");
+    if (!stepUpPin) return;
     startTransition(async () => {
       const res = await assignRoleAction({
         targetUserId: assignUserId,
         targetRole: assignTargetRole,
         reason: assignReason || undefined,
+        stepUpPin,
       });
       if (res.ok) {
         setFeedback({ type: "success", text: res.message });
@@ -182,9 +187,14 @@ export function RoleAssignmentPanel({
     });
   };
 
-  const handleVerify = (row: RoleAssignmentRowDTO) => {
+  const handleVerify = async (row: RoleAssignmentRowDTO) => {
+    const stepUpPin = await requestStepUpPin("Valider l'attribution d'un rôle");
+    if (!stepUpPin) return;
     startTransition(async () => {
-      const res = await verifyRoleAssignmentAction({ targetUserId: row.userId });
+      const res = await verifyRoleAssignmentAction({
+        targetUserId: row.userId,
+        stepUpPin,
+      });
       setFeedback(
         res.ok
           ? { type: "success", text: res.message }
@@ -193,14 +203,17 @@ export function RoleAssignmentPanel({
     });
   };
 
-  const submitBlock = (e: React.FormEvent) => {
+  const submitBlock = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!blockTarget) return;
+    const stepUpPin = await requestStepUpPin("Bloquer l'attribution d'un rôle");
+    if (!stepUpPin) return;
     startTransition(async () => {
       const res = await blockRoleAssignmentAction({
         targetUserId: blockTarget.userId,
         reason: blockReason,
         blockedUntil: blockUntil || null,
+        stepUpPin,
       });
       if (res.ok) {
         setFeedback({ type: "success", text: res.message });
@@ -213,13 +226,16 @@ export function RoleAssignmentPanel({
     });
   };
 
-  const submitUnblock = (e: React.FormEvent) => {
+  const submitUnblock = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!unblockTarget) return;
+    const stepUpPin = await requestStepUpPin("Débloquer l'attribution d'un rôle");
+    if (!stepUpPin) return;
     startTransition(async () => {
       const res = await unblockRoleAssignmentAction({
         targetUserId: unblockTarget.userId,
         reason: unblockReason || undefined,
+        stepUpPin,
       });
       if (res.ok) {
         setFeedback({ type: "success", text: res.message });

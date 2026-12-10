@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { publishProductAction } from "@/server/actions/products-actions";
 import type { PublicationQueueItem } from "@/lib/products/types";
 import { Button } from "@/components/ui/button";
+import { useAdminStepUp } from "@/components/admin/admin-shared/admin-step-up-provider";
 
 export function ProductPublicationQueue({
   products,
@@ -14,12 +15,15 @@ export function ProductPublicationQueue({
 }) {
   const [message, setMessage] = useState("");
   const [isPending, startTransition] = useTransition();
+  const requestStepUpPin = useAdminStepUp();
 
-  function publish(productId: string) {
+  async function publish(productId: string) {
     setMessage("");
+    const stepUpPin = await requestStepUpPin("Publier ce produit ou le soumettre à approbation");
+    if (!stepUpPin) return;
     startTransition(async () => {
       try {
-        const result = await publishProductAction(productId);
+        const result = await publishProductAction(productId, stepUpPin);
         setMessage(result.message);
       } catch (error) {
         setMessage(

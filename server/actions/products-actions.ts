@@ -8,6 +8,7 @@ import {
   isCurrentProductPrice,
 } from "@/lib/products/publication";
 import { db } from "@/prisma/db";
+import { assertAdminPinForAction } from "@/lib/pin/admin-pin";
 
 const productIdSchema = z.string().uuid("Identifiant de produit invalide.");
 
@@ -18,13 +19,20 @@ export interface ProductActionResult {
 
 export async function publishProductAction(
   rawProductId: string,
+  stepUpPin: string,
 ): Promise<ProductActionResult> {
   const productId = productIdSchema.parse(rawProductId);
 
   const result = await actionRequirePermission(
     "products:publish",
-    async (context): Promise<ProductActionResult> =>
-      db.transaction(async (tx) => {
+    async (context): Promise<ProductActionResult> => {
+      await assertAdminPinForAction(
+        context.user.id,
+        context.user.level,
+        stepUpPin,
+        "products:publish",
+      );
+      return db.transaction(async (tx) => {
         const product = await tx.orm.public.Product.where({ id: productId })
           .include("productType")
           .first();
@@ -96,8 +104,31 @@ export async function publishProductAction(
           updatedBy: context.user.id,
         });
 
+        await tx.orm.public.AuditLog.create({
+          userId: context.user.id,
+          roleLevel: context.level,
+          action: approvalRequired ? "PRODUCT_SUBMITTED_FOR_APPROVAL" : "PRODUCT_PUBLISHED",
+          targetId: productId,
+          targetType: "Product",
+          entity: "PRODUCT",
+          entityType: "Product",
+          entityId: productId,
+          severity: approvalRequired ? "WARNING" : "INFO",
+          oldValue: JSON.stringify({
+            status: product.status,
+            isActive: product.isActive,
+          }),
+          newValue: JSON.stringify({
+            status: nextStatus,
+            isActive: !approvalRequired,
+          }),
+          metadata: { source: "products:publish" },
+          status: "SUCCESS",
+        });
+
         return { ok: true, message };
-      }),
+      });
+    },
   );
 
   if (result.ok) {
@@ -109,12 +140,19 @@ export async function publishProductAction(
 
 export async function archiveProductAction(
   rawProductId: string,
+  stepUpPin: string,
 ): Promise<ProductActionResult> {
   const productId = productIdSchema.parse(rawProductId);
   const result = await actionRequirePermission(
     "products:archive",
-    async (context): Promise<ProductActionResult> =>
-      db.transaction(async (tx) => {
+    async (context): Promise<ProductActionResult> => {
+      await assertAdminPinForAction(
+        context.user.id,
+        context.user.level,
+        stepUpPin,
+        "products:archive",
+      );
+      return db.transaction(async (tx) => {
         const product = await tx.orm.public.Product.where({
           id: productId,
         }).first();
@@ -140,8 +178,33 @@ export async function archiveProductAction(
           updatedBy: context.user.id,
         });
 
+        await tx.orm.public.AuditLog.create({
+          userId: context.user.id,
+          roleLevel: context.level,
+          action: "PRODUCT_ARCHIVED",
+          targetId: productId,
+          targetType: "Product",
+          entity: "PRODUCT",
+          entityType: "Product",
+          entityId: productId,
+          severity: "WARNING",
+          oldValue: JSON.stringify({
+            status: product.status,
+            isActive: product.isActive,
+            isArchived: product.isArchived,
+          }),
+          newValue: JSON.stringify({
+            status: "ARCHIVED",
+            isActive: false,
+            isArchived: true,
+          }),
+          metadata: { source: "products:archive" },
+          status: "SUCCESS",
+        });
+
         return { ok: true, message: "Le produit est archivé." };
-      }),
+      });
+    },
   );
 
   if (result.ok) {

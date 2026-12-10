@@ -23,6 +23,7 @@ import {
   ensureCanManageTargetRole,
   requireAdminRoleActor,
 } from "@/lib/rbac/server-auth";
+import { assertAdminPinForAction } from "@/lib/pin/admin-pin";
 import {
   MANAGED_ROLES_2_TO_6,
   isManagedRole2To6,
@@ -44,7 +45,9 @@ function formatError(err: unknown): string {
   return "Erreur interne inattendue.";
 }
 
-async function writeRbacAuditLog(params: {
+async function writeRbacAuditLog(
+  auditClient: typeof db.orm.public.AuditLog,
+  params: {
   actor: AdminActorDTO;
   action: string;
   targetId?: string | null;
@@ -53,32 +56,29 @@ async function writeRbacAuditLog(params: {
   oldValue?: Record<string, unknown> | null;
   newValue?: Record<string, unknown> | null;
   reason?: string | null;
-}): Promise<void> {
-  try {
-    await db.orm.public.AuditLog.create({
-      userId: params.actor.id,
-      roleLevel: params.actor.level,
-      action: params.action,
-      targetId: params.targetId ?? null,
-      targetType: params.targetType,
-      actorName: params.actor.name ?? params.actor.username ?? params.actor.email,
-      actorEmail: params.actor.email,
-      severity: params.severity ?? "INFO",
-      entity: "RBAC",
-      entityType: params.targetType,
-      entityId: params.targetId ?? null,
-      oldValue: params.oldValue ? JSON.stringify(params.oldValue) : null,
-      newValue: params.newValue ? JSON.stringify(params.newValue) : null,
-      metadata: {
-        actorRole: params.actor.role,
-        source: "app/admin/role",
-      },
-      reason: params.reason ?? null,
-      status: "SUCCESS",
-    });
-  } catch {
-    // L'audit est best-effort et ne doit pas bloquer une mutation RBAC valide
-  }
+  },
+): Promise<void> {
+  await auditClient.create({
+    userId: params.actor.id,
+    roleLevel: params.actor.level,
+    action: params.action,
+    targetId: params.targetId ?? null,
+    targetType: params.targetType,
+    actorName: params.actor.name ?? params.actor.username ?? params.actor.email,
+    actorEmail: params.actor.email,
+    severity: params.severity ?? "INFO",
+    entity: "RBAC",
+    entityType: params.targetType,
+    entityId: params.targetId ?? null,
+    oldValue: params.oldValue ? JSON.stringify(params.oldValue) : null,
+    newValue: params.newValue ? JSON.stringify(params.newValue) : null,
+    metadata: {
+      actorRole: params.actor.role,
+      source: "app/admin/role",
+    },
+    reason: params.reason ?? null,
+    status: "SUCCESS",
+  });
 }
 
 /**
@@ -86,10 +86,19 @@ async function writeRbacAuditLog(params: {
  * à partir du contrat RBAC (`lib/rbac/rbac.ts` & `lib/rbac/rbac-permissions.ts`).
  * Réservé exclusivement au SUPER_ADMIN.
  */
-export async function initializeRbacFromContractAction(): Promise<ActionResult> {
+export async function initializeRbacFromContractAction(input: {
+  stepUpPin: string;
+}): Promise<ActionResult> {
   try {
     const actor = await requireAdminRoleActor();
     ensureActorPermission(actor, "rbac:role_config_write");
+    const stepUpPin = z.string().max(64).parse(input.stepUpPin);
+    await assertAdminPinForAction(
+      actor.id,
+      actor.level,
+      stepUpPin,
+      "rbac:mutate",
+    );
 
     await db.transaction(async (tx) => {
       const sortedRoles = getAllRolesSorted();
@@ -168,13 +177,13 @@ export async function initializeRbacFromContractAction(): Promise<ActionResult> 
           }
         }
       }
-    });
 
-    await writeRbacAuditLog({
-      actor,
-      action: "RBAC_INITIALIZED_FROM_CONTRACT",
-      targetType: "RoleConfig",
-      severity: "INFO",
+      await writeRbacAuditLog(tx.orm.public.AuditLog, {
+        actor,
+        action: "RBAC_INITIALIZED_FROM_CONTRACT",
+        targetType: "RoleConfig",
+        severity: "INFO",
+      });
     });
 
     revalidatePath("/admin/role");
@@ -195,6 +204,7 @@ const assignRoleSchema = z.object({
   targetUserId: z.string().uuid("Identifiant utilisateur invalide."),
   targetRole: assignableOrRevokeRoleEnum,
   reason: z.string().trim().max(300).optional(),
+  stepUpPin: z.string().max(64),
 });
 
 /**
@@ -209,6 +219,12 @@ export async function assignRoleAction(
     const actor = await requireAdminRoleActor();
     ensureActorPermission(actor, "rbac:role_assign");
     ensureCanAssignTargetRole(actor, parsed.targetRole);
+    await assertAdminPinForAction(
+      actor.id,
+      actor.level,
+      parsed.stepUpPin,
+      "rbac:mutate",
+    );
 
     if (parsed.targetUserId === actor.id) {
       throw new Error("Vous ne pouvez pas modifier votre propre rôle SUPER_ADMIN ici.");
@@ -294,16 +310,15 @@ export async function assignRoleAction(
           lastVerifiedAt: now,
         });
       }
-    });
-
-    await writeRbacAuditLog({
-      actor,
-      action: "RBAC_ROLE_ASSIGNED",
-      targetId: parsed.targetUserId,
-      targetType: "RoleAssignment",
-      severity: "WARNING",
-      newValue: { targetRole: parsed.targetRole },
-      reason: parsed.reason,
+      await writeRbacAuditLog(tx.orm.public.AuditLog, {
+        actor,
+        action: "RBAC_ROLE_ASSIGNED",
+        targetId: parsed.targetUserId,
+        targetType: "RoleAssignment",
+        severity: "WARNING",
+        newValue: { targetRole: parsed.targetRole },
+        reason: parsed.reason,
+      });
     });
 
     revalidatePath("/admin/role");
@@ -318,6 +333,7 @@ export async function assignRoleAction(
 
 const verifyRoleSchema = z.object({
   targetUserId: z.string().uuid("Identifiant utilisateur invalide."),
+  stepUpPin: z.string().max(64),
 });
 
 /**
@@ -331,6 +347,12 @@ export async function verifyRoleAssignmentAction(
     const parsed = verifyRoleSchema.parse(input);
     const actor = await requireAdminRoleActor();
     ensureActorPermission(actor, "rbac:role_assign");
+    await assertAdminPinForAction(
+      actor.id,
+      actor.level,
+      parsed.stepUpPin,
+      "rbac:mutate",
+    );
 
     await db.transaction(async (tx) => {
       const targetUser = await tx.orm.public.User.where({
@@ -380,14 +402,13 @@ export async function verifyRoleAssignmentAction(
           lastVerifiedAt: now,
         });
       }
-    });
-
-    await writeRbacAuditLog({
-      actor,
-      action: "RBAC_ROLE_VERIFIED",
-      targetId: parsed.targetUserId,
-      targetType: "RoleAssignment",
-      severity: "INFO",
+      await writeRbacAuditLog(tx.orm.public.AuditLog, {
+        actor,
+        action: "RBAC_ROLE_VERIFIED",
+        targetId: parsed.targetUserId,
+        targetType: "RoleAssignment",
+        severity: "INFO",
+      });
     });
 
     revalidatePath("/admin/role");
@@ -401,6 +422,7 @@ const blockAssignmentSchema = z.object({
   targetUserId: z.string().uuid("Identifiant utilisateur invalide."),
   reason: z.string().trim().min(3, "Veuillez indiquer une raison (3 caractères min).").max(500),
   blockedUntil: z.string().optional().nullable(),
+  stepUpPin: z.string().max(64),
 });
 
 /**
@@ -413,6 +435,12 @@ export async function blockRoleAssignmentAction(
     const parsed = blockAssignmentSchema.parse(input);
     const actor = await requireAdminRoleActor();
     ensureActorPermission(actor, "rbac:role_block");
+    await assertAdminPinForAction(
+      actor.id,
+      actor.level,
+      parsed.stepUpPin,
+      "rbac:mutate",
+    );
 
     if (parsed.targetUserId === actor.id) {
       throw new Error("Vous ne pouvez pas bloquer votre propre attribution de rôle.");
@@ -480,16 +508,15 @@ export async function blockRoleAssignmentAction(
           blockedUntil: blockedUntilDate,
         });
       }
-    });
-
-    await writeRbacAuditLog({
-      actor,
-      action: "RBAC_ASSIGNMENT_BLOCKED",
-      targetId: parsed.targetUserId,
-      targetType: "RoleAssignment",
-      severity: "WARNING",
-      reason: parsed.reason,
-      newValue: { isBlocked: true, blockedUntil: parsed.blockedUntil ?? null },
+      await writeRbacAuditLog(tx.orm.public.AuditLog, {
+        actor,
+        action: "RBAC_ASSIGNMENT_BLOCKED",
+        targetId: parsed.targetUserId,
+        targetType: "RoleAssignment",
+        severity: "WARNING",
+        reason: parsed.reason,
+        newValue: { isBlocked: true, blockedUntil: parsed.blockedUntil ?? null },
+      });
     });
 
     revalidatePath("/admin/role");
@@ -502,6 +529,7 @@ export async function blockRoleAssignmentAction(
 const unblockAssignmentSchema = z.object({
   targetUserId: z.string().uuid("Identifiant utilisateur invalide."),
   reason: z.string().trim().max(500).optional(),
+  stepUpPin: z.string().max(64),
 });
 
 /**
@@ -514,6 +542,12 @@ export async function unblockRoleAssignmentAction(
     const parsed = unblockAssignmentSchema.parse(input);
     const actor = await requireAdminRoleActor();
     ensureActorPermission(actor, "rbac:role_block");
+    await assertAdminPinForAction(
+      actor.id,
+      actor.level,
+      parsed.stepUpPin,
+      "rbac:mutate",
+    );
 
     await db.transaction(async (tx) => {
       const targetUser = await tx.orm.public.User.where({
@@ -543,16 +577,15 @@ export async function unblockRoleAssignmentAction(
         blockedUntil: null,
         lastVerifiedAt: new Date(),
       });
-    });
-
-    await writeRbacAuditLog({
-      actor,
-      action: "RBAC_ASSIGNMENT_UNBLOCKED",
-      targetId: parsed.targetUserId,
-      targetType: "RoleAssignment",
-      severity: "INFO",
-      reason: parsed.reason,
-      newValue: { isBlocked: false },
+      await writeRbacAuditLog(tx.orm.public.AuditLog, {
+        actor,
+        action: "RBAC_ASSIGNMENT_UNBLOCKED",
+        targetId: parsed.targetUserId,
+        targetType: "RoleAssignment",
+        severity: "INFO",
+        reason: parsed.reason,
+        newValue: { isBlocked: false },
+      });
     });
 
     revalidatePath("/admin/role");
@@ -569,17 +602,19 @@ export async function unblockRoleAssignmentAction(
 const roleConfigFlagSchema = z.object({
   role: managedRoleEnum,
   value: z.boolean(),
+  stepUpPin: z.string().max(64),
 });
 
 async function ensurePersistedRoleConfig(
+  client: Pick<typeof db, "orm">,
   role: z.infer<typeof managedRoleEnum>,
   actorId: string,
 ) {
-  const existing = await db.orm.public.RoleConfig.where({ role }).first();
+  const existing = await client.orm.public.RoleConfig.where({ role }).first();
   if (existing) return existing;
 
   const meta = ROLE_META[role];
-  return db.orm.public.RoleConfig.create({
+  return client.orm.public.RoleConfig.create({
     role,
     level: meta.level,
     description: meta.description,
@@ -603,21 +638,29 @@ export async function toggleRoleSystemAction(
     const parsed = roleConfigFlagSchema.parse(input);
     const actor = await requireAdminRoleActor();
     ensureActorPermission(actor, "rbac:role_config_write");
+    await assertAdminPinForAction(
+      actor.id,
+      actor.level,
+      parsed.stepUpPin,
+      "rbac:mutate",
+    );
 
-    const rc = await ensurePersistedRoleConfig(parsed.role, actor.id);
-    await db.orm.public.RoleConfig.where({ id: rc.id }).update({
-      isSystem: parsed.value,
-      updatedBy: actor.id,
-    });
+    await db.transaction(async (tx) => {
+      const rc = await ensurePersistedRoleConfig(tx, parsed.role, actor.id);
+      await tx.orm.public.RoleConfig.where({ id: rc.id }).update({
+        isSystem: parsed.value,
+        updatedBy: actor.id,
+      });
 
-    await writeRbacAuditLog({
-      actor,
-      action: "RBAC_ROLE_CONFIG_SYSTEM_UPDATED",
-      targetId: rc.id,
-      targetType: "RoleConfig",
-      severity: "WARNING",
-      oldValue: { isSystem: rc.isSystem },
-      newValue: { isSystem: parsed.value, role: parsed.role },
+      await writeRbacAuditLog(tx.orm.public.AuditLog, {
+        actor,
+        action: "RBAC_ROLE_CONFIG_SYSTEM_UPDATED",
+        targetId: rc.id,
+        targetType: "RoleConfig",
+        severity: "WARNING",
+        oldValue: { isSystem: rc.isSystem },
+        newValue: { isSystem: parsed.value, role: parsed.role },
+      });
     });
 
     revalidatePath("/admin/role");
@@ -641,21 +684,29 @@ export async function toggleRoleActiveAction(
     const parsed = roleConfigFlagSchema.parse(input);
     const actor = await requireAdminRoleActor();
     ensureCanManageTargetRole(actor, parsed.role);
+    await assertAdminPinForAction(
+      actor.id,
+      actor.level,
+      parsed.stepUpPin,
+      "rbac:mutate",
+    );
 
-    const rc = await ensurePersistedRoleConfig(parsed.role, actor.id);
-    await db.orm.public.RoleConfig.where({ id: rc.id }).update({
-      isActive: parsed.value,
-      updatedBy: actor.id,
-    });
+    await db.transaction(async (tx) => {
+      const rc = await ensurePersistedRoleConfig(tx, parsed.role, actor.id);
+      await tx.orm.public.RoleConfig.where({ id: rc.id }).update({
+        isActive: parsed.value,
+        updatedBy: actor.id,
+      });
 
-    await writeRbacAuditLog({
-      actor,
-      action: "RBAC_ROLE_CONFIG_ACTIVE_UPDATED",
-      targetId: rc.id,
-      targetType: "RoleConfig",
-      severity: "WARNING",
-      oldValue: { isActive: rc.isActive },
-      newValue: { isActive: parsed.value, role: parsed.role },
+      await writeRbacAuditLog(tx.orm.public.AuditLog, {
+        actor,
+        action: "RBAC_ROLE_CONFIG_ACTIVE_UPDATED",
+        targetId: rc.id,
+        targetType: "RoleConfig",
+        severity: "WARNING",
+        oldValue: { isActive: rc.isActive },
+        newValue: { isActive: parsed.value, role: parsed.role },
+      });
     });
 
     revalidatePath("/admin/role");
@@ -671,6 +722,7 @@ export async function toggleRoleActiveAction(
 const roleConfigBlockSchema = z.object({
   role: managedRoleEnum,
   reason: z.string().trim().min(3, "Veuillez saisir un motif (3 caractères min).").max(500),
+  stepUpPin: z.string().max(64),
 });
 
 /**
@@ -684,25 +736,33 @@ export async function blockRoleConfigAction(
     const parsed = roleConfigBlockSchema.parse(input);
     const actor = await requireAdminRoleActor();
     ensureCanManageTargetRole(actor, parsed.role);
+    await assertAdminPinForAction(
+      actor.id,
+      actor.level,
+      parsed.stepUpPin,
+      "rbac:mutate",
+    );
 
-    const rc = await ensurePersistedRoleConfig(parsed.role, actor.id);
-    const now = new Date();
-    await db.orm.public.RoleConfig.where({ id: rc.id }).update({
-      isActive: false,
-      blockedAt: now,
-      blockedBy: actor.id,
-      blockedReason: parsed.reason,
-      updatedBy: actor.id,
-    });
+    await db.transaction(async (tx) => {
+      const rc = await ensurePersistedRoleConfig(tx, parsed.role, actor.id);
+      const now = new Date();
+      await tx.orm.public.RoleConfig.where({ id: rc.id }).update({
+        isActive: false,
+        blockedAt: now,
+        blockedBy: actor.id,
+        blockedReason: parsed.reason,
+        updatedBy: actor.id,
+      });
 
-    await writeRbacAuditLog({
-      actor,
-      action: "RBAC_ROLE_CONFIG_BLOCKED",
-      targetId: rc.id,
-      targetType: "RoleConfig",
-      severity: "CRITICAL",
-      reason: parsed.reason,
-      newValue: { role: parsed.role, isActive: false },
+      await writeRbacAuditLog(tx.orm.public.AuditLog, {
+        actor,
+        action: "RBAC_ROLE_CONFIG_BLOCKED",
+        targetId: rc.id,
+        targetType: "RoleConfig",
+        severity: "CRITICAL",
+        reason: parsed.reason,
+        newValue: { role: parsed.role, isActive: false },
+      });
     });
 
     revalidatePath("/admin/role");
@@ -725,25 +785,33 @@ export async function unblockRoleConfigAction(
     const parsed = roleConfigBlockSchema.parse(input);
     const actor = await requireAdminRoleActor();
     ensureCanManageTargetRole(actor, parsed.role);
+    await assertAdminPinForAction(
+      actor.id,
+      actor.level,
+      parsed.stepUpPin,
+      "rbac:mutate",
+    );
 
-    const rc = await ensurePersistedRoleConfig(parsed.role, actor.id);
-    const now = new Date();
-    await db.orm.public.RoleConfig.where({ id: rc.id }).update({
-      isActive: true,
-      unblockedAt: now,
-      unblockedBy: actor.id,
-      unblockedReason: parsed.reason,
-      updatedBy: actor.id,
-    });
+    await db.transaction(async (tx) => {
+      const rc = await ensurePersistedRoleConfig(tx, parsed.role, actor.id);
+      const now = new Date();
+      await tx.orm.public.RoleConfig.where({ id: rc.id }).update({
+        isActive: true,
+        unblockedAt: now,
+        unblockedBy: actor.id,
+        unblockedReason: parsed.reason,
+        updatedBy: actor.id,
+      });
 
-    await writeRbacAuditLog({
-      actor,
-      action: "RBAC_ROLE_CONFIG_UNBLOCKED",
-      targetId: rc.id,
-      targetType: "RoleConfig",
-      severity: "INFO",
-      reason: parsed.reason,
-      newValue: { role: parsed.role, isActive: true },
+      await writeRbacAuditLog(tx.orm.public.AuditLog, {
+        actor,
+        action: "RBAC_ROLE_CONFIG_UNBLOCKED",
+        targetId: rc.id,
+        targetType: "RoleConfig",
+        severity: "INFO",
+        reason: parsed.reason,
+        newValue: { role: parsed.role, isActive: true },
+      });
     });
 
     revalidatePath("/admin/role");
@@ -764,6 +832,7 @@ const toggleRolePermissionSchema = z.object({
   role: managedRoleEnum,
   permissionCode: z.string().min(2),
   enabled: z.boolean(),
+  stepUpPin: z.string().max(64),
 });
 
 /**
@@ -778,6 +847,12 @@ export async function toggleRolePermissionAction(
     const parsed = toggleRolePermissionSchema.parse(input);
     const actor = await requireAdminRoleActor();
     ensureActorPermission(actor, "rbac:role_config_write");
+    await assertAdminPinForAction(
+      actor.id,
+      actor.level,
+      parsed.stepUpPin,
+      "rbac:mutate",
+    );
 
     if (!(parsed.permissionCode in PERMISSIONS)) {
       throw new Error(`Permission inconnue : ${parsed.permissionCode}`);
@@ -842,18 +917,17 @@ export async function toggleRolePermissionAction(
         permissions: nextJson,
         updatedBy: actor.id,
       });
-    });
-
-    await writeRbacAuditLog({
-      actor,
-      action: "RBAC_ROLE_PERMISSION_TOGGLED",
-      targetType: "RolePermission",
-      severity: PERMISSIONS[parsed.permissionCode]?.isDangerous ? "WARNING" : "INFO",
-      newValue: {
-        role: parsed.role,
-        permissionCode: parsed.permissionCode,
-        enabled: parsed.enabled,
-      },
+      await writeRbacAuditLog(tx.orm.public.AuditLog, {
+        actor,
+        action: "RBAC_ROLE_PERMISSION_TOGGLED",
+        targetType: "RolePermission",
+        severity: PERMISSIONS[parsed.permissionCode]?.isDangerous ? "WARNING" : "INFO",
+        newValue: {
+          role: parsed.role,
+          permissionCode: parsed.permissionCode,
+          enabled: parsed.enabled,
+        },
+      });
     });
 
     revalidatePath("/admin/role");
@@ -870,6 +944,7 @@ const toggleRoleRestrictionSchema = z.object({
   role: managedRoleEnum,
   restrictionCode: z.string().min(2),
   enabled: z.boolean(),
+  stepUpPin: z.string().max(64),
 });
 
 /**
@@ -883,39 +958,47 @@ export async function toggleRoleRestrictionAction(
     const parsed = toggleRoleRestrictionSchema.parse(input);
     const actor = await requireAdminRoleActor();
     ensureActorPermission(actor, "rbac:role_config_write");
+    await assertAdminPinForAction(
+      actor.id,
+      actor.level,
+      parsed.stepUpPin,
+      "rbac:mutate",
+    );
 
     const validCodes = Object.keys(RESTRICTION_MATRIX.SUPER_ADMIN);
     if (!validCodes.includes(parsed.restrictionCode)) {
       throw new Error(`Restriction inconnue : ${parsed.restrictionCode}`);
     }
 
-    const rc = await ensurePersistedRoleConfig(parsed.role, actor.id);
-    const currentRestrictions =
-      rc.restrictions && typeof rc.restrictions === "object" && !Array.isArray(rc.restrictions)
-        ? (rc.restrictions as Record<string, boolean>)
-        : { ...RESTRICTION_MATRIX[parsed.role] };
+    await db.transaction(async (tx) => {
+      const rc = await ensurePersistedRoleConfig(tx, parsed.role, actor.id);
+      const currentRestrictions =
+        rc.restrictions && typeof rc.restrictions === "object" && !Array.isArray(rc.restrictions)
+          ? (rc.restrictions as Record<string, boolean>)
+          : { ...RESTRICTION_MATRIX[parsed.role] };
 
-    const nextRestrictions = {
-      ...currentRestrictions,
-      [parsed.restrictionCode as RestrictionCode]: parsed.enabled,
-    };
+      const nextRestrictions = {
+        ...currentRestrictions,
+        [parsed.restrictionCode as RestrictionCode]: parsed.enabled,
+      };
 
-    await db.orm.public.RoleConfig.where({ id: rc.id }).update({
-      restrictions: nextRestrictions,
-      updatedBy: actor.id,
-    });
+      await tx.orm.public.RoleConfig.where({ id: rc.id }).update({
+        restrictions: nextRestrictions,
+        updatedBy: actor.id,
+      });
 
-    await writeRbacAuditLog({
-      actor,
-      action: "RBAC_ROLE_RESTRICTION_TOGGLED",
-      targetId: rc.id,
-      targetType: "RoleConfig",
-      severity: "WARNING",
-      newValue: {
-        role: parsed.role,
-        restrictionCode: parsed.restrictionCode,
-        enabled: parsed.enabled,
-      },
+      await writeRbacAuditLog(tx.orm.public.AuditLog, {
+        actor,
+        action: "RBAC_ROLE_RESTRICTION_TOGGLED",
+        targetId: rc.id,
+        targetType: "RoleConfig",
+        severity: "WARNING",
+        newValue: {
+          role: parsed.role,
+          restrictionCode: parsed.restrictionCode,
+          enabled: parsed.enabled,
+        },
+      });
     });
 
     revalidatePath("/admin/role");
@@ -933,6 +1016,7 @@ const upsertOverrideSchema = z.object({
   permissionCode: z.string().min(2),
   isGranted: z.boolean(),
   expiresAt: z.string().optional().nullable(),
+  stepUpPin: z.string().max(64),
 });
 
 /**
@@ -947,6 +1031,12 @@ export async function upsertPermissionOverrideAction(
     const parsed = upsertOverrideSchema.parse(input);
     const actor = await requireAdminRoleActor();
     ensureActorPermission(actor, "rbac:permission_override");
+    await assertAdminPinForAction(
+      actor.id,
+      actor.level,
+      parsed.stepUpPin,
+      "rbac:mutate",
+    );
 
     if (!(parsed.permissionCode in PERMISSIONS)) {
       throw new Error(`Permission inconnue : ${parsed.permissionCode}`);
@@ -1053,19 +1143,18 @@ export async function upsertPermissionOverrideAction(
           expiresAt: expiresAtDate,
         });
       }
-    });
-
-    await writeRbacAuditLog({
-      actor,
-      action: "RBAC_PERMISSION_OVERRIDE_UPSERTED",
-      targetId: parsed.targetUserId,
-      targetType: "PermissionOverride",
-      severity: "WARNING",
-      newValue: {
-        permissionCode: parsed.permissionCode,
-        isGranted: parsed.isGranted,
-        expiresAt: parsed.expiresAt ?? null,
-      },
+      await writeRbacAuditLog(tx.orm.public.AuditLog, {
+        actor,
+        action: "RBAC_PERMISSION_OVERRIDE_UPSERTED",
+        targetId: parsed.targetUserId,
+        targetType: "PermissionOverride",
+        severity: "WARNING",
+        newValue: {
+          permissionCode: parsed.permissionCode,
+          isGranted: parsed.isGranted,
+          expiresAt: parsed.expiresAt ?? null,
+        },
+      });
     });
 
     revalidatePath("/admin/role");
@@ -1080,6 +1169,7 @@ export async function upsertPermissionOverrideAction(
 
 const revokeOverrideSchema = z.object({
   overrideId: z.string().uuid("Identifiant de dérogation invalide."),
+  stepUpPin: z.string().max(64),
 });
 
 /**
@@ -1092,32 +1182,40 @@ export async function revokePermissionOverrideAction(
     const parsed = revokeOverrideSchema.parse(input);
     const actor = await requireAdminRoleActor();
     ensureActorPermission(actor, "rbac:permission_override");
+    await assertAdminPinForAction(
+      actor.id,
+      actor.level,
+      parsed.stepUpPin,
+      "rbac:mutate",
+    );
 
-    const existing = await db.orm.public.PermissionOverride.where({
-      id: parsed.overrideId,
-    })
-      .include("roleAssignment", (ra) => ra.include("user").include("roleConfig"))
-      .first();
+    await db.transaction(async (tx) => {
+      const existing = await tx.orm.public.PermissionOverride.where({
+        id: parsed.overrideId,
+      })
+        .include("roleAssignment", (ra) => ra.include("user").include("roleConfig"))
+        .first();
 
-    if (!existing) {
-      throw new Error("Dérogation introuvable.");
-    }
+      if (!existing) {
+        throw new Error("Dérogation introuvable.");
+      }
 
-    const targetRole = (existing.roleAssignment?.roleConfig?.role ??
-      existing.roleAssignment?.user?.role) as Role | undefined;
+      const targetRole = (existing.roleAssignment?.roleConfig?.role ??
+        existing.roleAssignment?.user?.role) as Role | undefined;
 
-    if (targetRole) {
-      ensureCanManageTargetRole(actor, targetRole);
-    }
+      if (targetRole) {
+        ensureCanManageTargetRole(actor, targetRole);
+      }
 
-    await db.orm.public.PermissionOverride.where({ id: existing.id }).delete();
+      await tx.orm.public.PermissionOverride.where({ id: existing.id }).delete();
 
-    await writeRbacAuditLog({
-      actor,
-      action: "RBAC_PERMISSION_OVERRIDE_REVOKED",
-      targetId: existing.id,
-      targetType: "PermissionOverride",
-      severity: "INFO",
+      await writeRbacAuditLog(tx.orm.public.AuditLog, {
+        actor,
+        action: "RBAC_PERMISSION_OVERRIDE_REVOKED",
+        targetId: existing.id,
+        targetType: "PermissionOverride",
+        severity: "INFO",
+      });
     });
 
     revalidatePath("/admin/role");
