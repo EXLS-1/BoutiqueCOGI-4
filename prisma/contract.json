@@ -14167,6 +14167,13 @@
                   "kind": "scalar"
                 }
               },
+              "istwoFactorVerified": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
               "passwordChangedAt": {
                 "nullable": true,
                 "type": {
@@ -14254,6 +14261,9 @@
                 },
                 "isBlocked": {
                   "column": "isBlocked"
+                },
+                "istwoFactorVerified": {
+                  "column": "istwoFactorVerified"
                 },
                 "passwordChangedAt": {
                   "column": "passwordChangedAt"
@@ -27517,6 +27527,15 @@
                   },
                   "nullable": false
                 },
+                "istwoFactorVerified": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
+                  "nullable": false
+                },
                 "passwordChangedAt": {
                   "codecId": "pg/timestamptz-date@1",
                   "dataType": "pg/timestamptz",
@@ -28867,7 +28886,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "e6f5cf37c34155dc504a5e5f1ba736a0ce994c1db2dcbcb62d10261e003cc3a5"
+    "storageHash": "1a56ee671c6c59e6c10a6f4a0f6505295333d859a08b478235863972f98bdd61"
   },
   "execution": {
     "executionHash": "aee4e23accc40ed342ace4f78a8166df5fcaccb78ac80e6c3955d176c2863e74",

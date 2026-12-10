@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'e6f5cf37c34155dc504a5e5f1ba736a0ce994c1db2dcbcb62d10261e003cc3a5'>;
+  StorageHashBase<'1a56ee671c6c59e6c10a6f4a0f6505295333d859a08b478235863972f98bdd61'>;
 export type ExecutionHash =
   ExecutionHashBase<'aee4e23accc40ed342ace4f78a8166df5fcaccb78ac80e6c3955d176c2863e74'>;
 export type ProfileHash =
@@ -2219,6 +2219,7 @@ export namespace Models {
     forcePasswordChange: FieldOutputTypes['public']['UserSecurity']['forcePasswordChange'];
     id: FieldOutputTypes['public']['UserSecurity']['id'];
     isBlocked: FieldOutputTypes['public']['UserSecurity']['isBlocked'];
+    istwoFactorVerified: FieldOutputTypes['public']['UserSecurity']['istwoFactorVerified'];
     passwordChangedAt: FieldOutputTypes['public']['UserSecurity']['passwordChangedAt'];
     twoFactorEnabled: FieldOutputTypes['public']['UserSecurity']['twoFactorEnabled'];
     twoFactorSecret: FieldOutputTypes['public']['UserSecurity']['twoFactorSecret'];
@@ -11924,6 +11925,16 @@ type ContractBase = Omit<
                   readonly many: false;
                 };
                 readonly isBlocked: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', false>;
+                  };
+                  readonly many: false;
+                };
+                readonly istwoFactorVerified: {
                   readonly dataType: 'pg/bool';
                   readonly codecId: 'pg/bool@1';
                   readonly nullable: false;
@@ -22045,6 +22056,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
               };
+              readonly istwoFactorVerified: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
               readonly passwordChangedAt: {
                 readonly nullable: true;
                 readonly type: {
@@ -22099,6 +22114,7 @@ type ContractBase = Omit<
                 readonly forcePasswordChange: { readonly column: 'forcePasswordChange' };
                 readonly id: { readonly column: 'id' };
                 readonly isBlocked: { readonly column: 'isBlocked' };
+                readonly istwoFactorVerified: { readonly column: 'istwoFactorVerified' };
                 readonly passwordChangedAt: { readonly column: 'passwordChangedAt' };
                 readonly twoFactorEnabled: { readonly column: 'twoFactorEnabled' };
                 readonly twoFactorSecret: { readonly column: 'twoFactorSecret' };

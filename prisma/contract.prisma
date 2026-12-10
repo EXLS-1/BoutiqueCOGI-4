@@ -93,7 +93,8 @@ namespace public {
     blockedUntil        DateTime?
     blockReason         Text?
     isBlocked           Boolean   @default(false)
-
+    istwoFactorVerified   Boolean @default(false)
+   
     user        User                  @relation(fields: [userId], references: [id], onDelete: Cascade, map: "user_security_userId_fkey")
     backupCodes TwoFactorBackupCode[] @relation(name: "user_security_backup_codes")
 

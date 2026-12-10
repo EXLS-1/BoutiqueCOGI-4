@@ -2,6 +2,7 @@
 
 import { Suspense } from "react";
 import { Metadata } from "next";
+import { MediaShow } from "@/components/media-show";
 
 export const metadata: Metadata = {
   metadataBase: new URL('http://localhost:3000'),
@@ -14,6 +15,13 @@ export default async function Home() {
   return (
 
     <>
+      <section className="bg-white py-8 md:py-12">
+        <div className="mx-auto max-w-lg px-4">
+          <div className="mx-auto w-1/2">
+            <MediaShow />
+          </div>
+        </div>
+      </section>
 
       <section className="min-h-75 bg-white py-10 md:py-16">
         <div className="mx-auto flex max-w-7xl flex-col gap-8 px-4 md:flex-row md:gap-10">
