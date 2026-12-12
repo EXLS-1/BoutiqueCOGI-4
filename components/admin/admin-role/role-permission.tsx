@@ -5,7 +5,7 @@ import {
   type AdminActorDTO,
   type PermissionCatalogRowDTO,
   type RolePermissionEntryDTO,
-} from "@/components/admin/role/types";
+} from "@/components/admin/admin-role/types";
 
 type RolePermissionPanelProps = {
   actor: AdminActorDTO;

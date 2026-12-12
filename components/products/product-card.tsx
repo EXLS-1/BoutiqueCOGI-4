@@ -38,7 +38,7 @@ export function ProductCard({ product }: { product: PublicProduct }) {
             />
           ) : (
             <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
-              Image à venir
+              Image COGI
             </div>
           )}
         </div>

@@ -29,7 +29,7 @@ import {
   isManagedRole2To6,
   type ActionResult,
   type AdminActorDTO,
-} from "@/components/admin/role/types";
+} from "@/components/admin/admin-role/types";
 
 const managedRoleEnum = z.enum(MANAGED_ROLES_2_TO_6);
 const assignableOrRevokeRoleEnum = z.enum([

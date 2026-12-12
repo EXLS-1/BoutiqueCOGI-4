@@ -34,11 +34,11 @@ import {
   DateCell,
   RoleBadge,
   UserStatusBadge,
-} from "@/components/admin/role/role-badges";
+} from "@/components/admin/admin-role/role-badges";
 import type {
   AdminActorDTO,
   RoleConfigRowDTO,
-} from "@/components/admin/role/types";
+} from "@/components/admin/admin-role/types";
 
 type SortColumn = "level" | "isActive" | "updatedAt" | "blockedAt";
 

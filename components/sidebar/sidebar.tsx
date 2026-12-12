@@ -8,6 +8,7 @@ import { Show, useUser } from "@clerk/nextjs";
 import { ArrowUpRight, CreditCard, Heart, LogOut, ShoppingCart, ShoppingBag, Truck, UserRound, X } from "lucide-react";
 import { SignOutButton } from "@/components/auth/signout-button";
 import { useSidebarToggle } from "@/components/sidebar/sidebar-toggle-context";
+import { ROLE_LEVELS } from "@/lib/rbac/rbac";
 
 const links = [
   { href: "/profile", label: "Mon Profile", icon: UserRound },
@@ -21,6 +22,21 @@ const links = [
 export default function Sidebar() {
   const { isOpen, close } = useSidebarToggle();
   const { user } = useUser();
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") close();
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [close, isOpen]);
+
+  // Hide sidebar completely for GUEST role
+  const guestRole = user?.publicMetadata?.role === "GUEST";
+  if (guestRole) return null;
 
   let portal: { href: string; label: string } | null = null;
 
@@ -61,7 +77,7 @@ export default function Sidebar() {
           type="button"
           aria-label="Fermer le menu"
           onClick={close}
-          className="fixed inset-0 z-[60] cursor-default bg-cyan-950/20"
+          className="fixed inset-0 z-60 cursor-default bg-cyan-950/20"
         />
       )}
       <aside
@@ -69,7 +85,7 @@ export default function Sidebar() {
         aria-label="Navigation de la boutique"
         aria-hidden={!isOpen}
         inert={!isOpen}
-        className={`fixed inset-y-0 right-0 z-[70] w-[min(20rem,calc(100vw-2rem))] overflow-y-auto border-l border-cyan-200 bg-white p-4 shadow-xl transition-transform duration-200 ${isOpen ? "translate-x-0" : "pointer-events-none translate-x-full"}`}
+        className={`fixed inset-y-0 right-0 z-70 w-[min(20rem,calc(100vw-2rem))] overflow-y-auto border-l border-cyan-200 bg-white p-4 shadow-xl transition-transform duration-200 ${isOpen ? "translate-x-0" : "pointer-events-none translate-x-full"}`}
       >
         <div className="mb-4 flex items-center justify-between">
           <p className="flex flex-col text-xs font-semibold tracking-wider text-cyan-700">
@@ -77,6 +93,16 @@ export default function Sidebar() {
             <span className="font-normal normal-case tracking-normal text-slate-500">
               {user?.primaryEmailAddress?.emailAddress ?? ""}
             </span>
+            {typeof user?.publicMetadata?.role === "string" && ROLE_LEVELS[user.publicMetadata.role as keyof typeof ROLE_LEVELS] >= 1 && ROLE_LEVELS[user.publicMetadata.role as keyof typeof ROLE_LEVELS] <= 6 && (
+              <>
+                <span className="font-normal normal-case tracking-normal text-slate-500">
+                  {String(user.publicMetadata.role)}
+                </span>
+                <span className="font-normal normal-case tracking-normal text-slate-500">
+                  Niveau: {String(ROLE_LEVELS[user.publicMetadata.role as keyof typeof ROLE_LEVELS])}
+                </span>
+              </>
+            )}
           </p>
           <button
             type="button"

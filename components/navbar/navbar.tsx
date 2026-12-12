@@ -41,39 +41,8 @@ export default function Navbar() {
             COGI
           </span>
         </Link>
-        <div className="max-w-7xl mx-auto px-4 flex items-center justify-between gap-3 h-14 text-underlined">
-          <div className="hidden md:flex items-center gap-6 text-sm font-medium text-cyan-400">
-            <Link
-              href="/"
-              className="hover:text-red-500 hover:text-underlined transition-colors"
-            >
-              Recherche
-            </Link>
-          </div>
-          <div className="hidden md:flex items-center gap-6 text-sm font-medium text-cyan-400">
-            <Link
-              href="/"
-              className="hover:text-red-500 hover:text-underlined transition-colors"
-            >
-              Devise
-            </Link>
-          </div>
-          <div className="hidden md:flex items-center gap-6 text-sm font-medium text-cyan-400">
-            <Link
-              href="/"
-              className="hover:text-red-500 hover:text-underlined transition-colors"
-            >
-              Favori
-            </Link>
-          </div>
-          <div className="hidden md:flex items-center gap-6 text-sm font-medium text-cyan-400">
-            <Link
-              href="/"
-              className="hover:text-red-500 hover:text-underlined transition-colors"
-            >
-              Panier
-            </Link>
-          </div>
+        <div>
+          <span className="text-sm font-medium text-cyan-500">Bienvenue dans la Boutique de votre choix</span>
         </div>
         <div className="flex items-center gap-3 text-cyan-400">
           <Show when="signed-in">

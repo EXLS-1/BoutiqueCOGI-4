@@ -1,3 +1,5 @@
+// app/products/[id]/page.tsx
+
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";

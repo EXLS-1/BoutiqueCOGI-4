@@ -6,6 +6,7 @@ import { resolveAuthContext } from "@/lib/auth/server";
 import { getPublicProductCatalog, getProductPublicationQueue } from "@/server/service/products-service";
 
 export const metadata: Metadata = {
+  metadataBase: new URL('http://localhost:3000'),
   title: "Nos produits | Boutique COGI",
   description: "Parcourez les produits publiés, leurs catégories et leurs variantes.",
 };

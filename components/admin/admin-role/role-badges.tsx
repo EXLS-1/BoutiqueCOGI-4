@@ -4,7 +4,7 @@ import * as React from "react";
 import { AlertCircle, CheckCircle2, ShieldAlert } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { ROLE_LEVELS, ROLE_META, type Role } from "@/lib/rbac/rbac";
-import type { UserStatus } from "@/components/admin/role/types";
+import type { UserStatus } from "@/components/admin/admin-role/types";
 
 const ROLE_BADGE_VARIANTS: Record<
   Role,

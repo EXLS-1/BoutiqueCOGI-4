@@ -22,7 +22,7 @@ import {
   type RoleConfigLinkedAccountDTO,
   type RoleConfigRowDTO,
   type RolePermissionEntryDTO,
-} from "@/components/admin/role/types";
+} from "@/components/admin/admin-role/types";
 
 function toIso(value: Date | string | null | undefined): string | null {
   if (!value) return null;

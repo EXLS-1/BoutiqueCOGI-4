@@ -1,14 +1,18 @@
 // app/roles/admin/admin-product/page.tsx
+
 // Gestion produit et variantes pour SUPER_ADMIN et ADMIN
 
 import { Suspense } from "react";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { AdminProductCrud } from "@/components/admin/admin-product/admin-product-crud";
 import {
-  AdminProductCrud,
+  AdminProduct,
   type AdminProductRow,
+} from "@/components/admin/admin-product/admin-product";
+import {
+  AdminProductVariant,
   type AdminVariantRow,
-  type ProductTypeOption,
-} from "@/components/admin/admin-product/admin-product-crud";
+} from "@/components/admin/admin-product/admin-product-variant";
 import { AdminProductCatalog } from "@/components/admin/admin-product/admin-product-catalog";
 import { AdminProductCategory } from "@/components/admin/admin-product/admin-product-category";
 import { AdminProductProductPrice } from "@/components/admin/admin-product/admin-product-productprice";
@@ -81,7 +85,7 @@ async function ProductPageContent() {
     isActive: variant.isActive,
     createdAt: variant.createdAt,
   }));
-  const productTypes: ProductTypeOption[] = productTypesData.map((productType) => ({
+  const productTypes = productTypesData.map((productType) => ({
     id: productType.id,
     label: productType.label,
   }));
@@ -92,7 +96,9 @@ async function ProductPageContent() {
 
       <Tabs defaultValue="crud">
         <TabsList label="Gestion des produits">
-          <TabsTrigger value="crud">CRUD Produit</TabsTrigger>
+          <TabsTrigger value="crud">CRUD</TabsTrigger>
+          <TabsTrigger value="Product">Produit</TabsTrigger>
+          <TabsTrigger value="Variant">Variant</TabsTrigger>
           <TabsTrigger value="catalog">Catalogue</TabsTrigger>
           <TabsTrigger value="category">Catégories</TabsTrigger>
           <TabsTrigger value="product-price">Prix</TabsTrigger>
@@ -104,6 +110,20 @@ async function ProductPageContent() {
             products={products}
             variants={variants}
             productTypes={productTypes}
+          />
+        </TabsContent>
+        
+         <TabsContent value="Product">
+          <AdminProduct
+            products={products}
+            productTypes={productTypes}
+          />
+        </TabsContent>
+
+         <TabsContent value="Variant">
+          <AdminProductVariant
+            variants={variants}
+            products={products}
           />
         </TabsContent>
 

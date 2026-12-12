@@ -14,7 +14,7 @@ import {
   type Role,
 } from "@/lib/rbac/rbac";
 import { hasPermission, type PermissionCode } from "@/lib/rbac/rbac-permissions";
-import type { AdminActorDTO, AdminActorRole } from "@/components/admin/role/types";
+import type { AdminActorDTO, AdminActorRole } from "@/components/admin/admin-role/types";
 
 export type AdminAuthOutcome =
   | { status: "authorized"; actor: AdminActorDTO }

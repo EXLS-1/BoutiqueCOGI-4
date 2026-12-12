@@ -1,21 +1,14 @@
 // middleware.ts
-import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
+import { clerkMiddleware } from "@clerk/nextjs/server";
 
-const isPublicRoute = createRouteMatcher([
-  "/",
-  "/auth/signin(.*)",
-  "/auth/sign-in(.*)",
-  "/auth/signup(.*)",
-  "/auth/sign-up(.*)",
-  "/auth/forgot-password(.*)",
-  "/auth/updated-password(.*)",
-  "/auth/verify-2fa(.*)",
-  "/sign-in(.*)",
-  "/api/webhooks/clerk(.*)",
-]);
+// Public routes that should be accessible without authentication
+// Using simple string matching instead of the deprecated createRouteMatcher
+const publicRoutes = ["/", "/auth/signin", "/auth/sign-up", "/auth/sign-up", "/auth/sign-in", "/auth/forgot-password", "/auth/updated-password", "/auth/verify-2fa", "/sign-in", "/api/webhooks/clerk"];
 
 export default clerkMiddleware(async (auth, req) => {
-  if (!isPublicRoute(req)) {
+  const isPublicRoute = publicRoutes.some((route) => req.nextUrl.pathname.startsWith(route) || req.nextUrl.pathname === route);
+
+  if (!isPublicRoute) {
     await auth.protect();
   }
 });

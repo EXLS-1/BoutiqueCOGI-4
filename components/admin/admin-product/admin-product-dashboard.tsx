@@ -244,7 +244,7 @@ function ProductsPanel({
       </div>
 
       <TableRegion labelledBy={captionId}>
-        <Table className="min-w-[900px]">
+        <Table className="min-w-225">
           <TableCaption id={captionId}>Liste paginée des produits</TableCaption>
           <TableHeader>
             <TableRow>
@@ -344,7 +344,7 @@ function VariantsPanel({ variants }: { variants: AdminVariantRow[] }) {
         </label>
       </div>
       <TableRegion labelledBy={captionId}>
-        <Table className="min-w-[680px]">
+        <Table className="min-w-170">
           <TableCaption id={captionId}>Liste paginée des variants</TableCaption>
           <TableHeader>
             <TableRow>
@@ -444,7 +444,7 @@ function CategoriesPanel({ categories }: { categories: AdminProductCategoryRow[]
         </label>
       </div>
       <TableRegion labelledBy={captionId}>
-        <Table className="min-w-[720px]">
+        <Table className="min-w-180">
           <TableCaption id={captionId}>Liste paginée des catégories</TableCaption>
           <TableHeader>
             <TableRow>
@@ -559,7 +559,7 @@ function CatalogsPanel({ catalogs }: { catalogs: AdminProductCatalogRow[] }) {
         </label>
       </div>
       <TableRegion labelledBy={captionId}>
-        <Table className="min-w-[640px]">
+        <Table className="min-w-160">
           <TableCaption id={captionId}>Liste paginée des catalogues</TableCaption>
           <TableHeader>
             <TableRow>
@@ -621,14 +621,18 @@ export function AdminDashboardProduct({
     <main className="space-y-6 p-4">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-sm font-medium text-muted-foreground">Administration · Catalogue</p>
-          <h1 className="mt-1 text-2xl font-bold">Dashboard Produit</h1>
+          <h1 className="mt-1 text-2xl font-bold text-emerald-500">
+            Dashboard Produit
+          </h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Vue opérationnelle des produits, variants, catégories et catalogues.
           </p>
         </div>
-        <Link className="btn btn-primary" href="/roles/admin/admin-product/crud-product">
-          Gérer les créations
+        <Link
+          className="bg-cyan-400 text-white shadow-sm transition-all duration-300 hover:bg-rose-500 active:scale-95"
+          href="/roles/admin/admin-product/crud-product"
+        >
+          Créations des Produits
         </Link>
       </header>
 
@@ -672,7 +676,7 @@ export function AdminDashboardProduct({
               </button>
             </div>
             <TableRegion>
-              <Table className="min-w-[640px]">
+              <Table className="min-w-160">
                 <TableCaption>Les cinq produits les plus récents</TableCaption>
                 <TableHeader>
                   <TableRow>

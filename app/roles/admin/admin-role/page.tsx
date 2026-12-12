@@ -2,9 +2,9 @@
 
 import { Suspense } from "react";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { RoleAssignmentPanel } from "@/components/admin/role/role-assignment";
-import { RoleConfigPanel } from "@/components/admin/role/role-config";
-import { RolePermissionPanel } from "@/components/admin/role/role-permission";
+import { RoleAssignmentPanel } from "@/components/admin/admin-role/role-assignment";
+import { RoleConfigPanel } from "@/components/admin/admin-role/role-config";
+import { RolePermissionPanel } from "@/components/admin/admin-role/role-permission";
 import { requireAdminRoleActor } from "@/lib/rbac/server-auth";
 import { loadRoleAdminWorkspaceData } from "@/lib/rbac/admin-role-queries";
 

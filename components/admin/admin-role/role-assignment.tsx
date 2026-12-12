@@ -47,14 +47,14 @@ import {
   RoleBadge,
   SuperAdminOnlyHint,
   UserStatusBadge,
-} from "@/components/admin/role/role-badges";
+} from "@/components/admin/admin-role/role-badges";
 import {
   MANAGED_ROLES_2_TO_6,
   type AdminActorDTO,
   type AssignableAccountDTO,
   type ManagedRole,
   type RoleAssignmentRowDTO,
-} from "@/components/admin/role/types";
+} from "@/components/admin/admin-role/types";
 
 type SortColumn = "account" | "level" | "assignedAt" | "lastVerifiedAt" | "status";
 

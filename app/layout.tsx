@@ -5,6 +5,7 @@ import React, { Suspense } from "react";
 import Navbar from "@/components/navbar/navbar";
 import Navbar2 from "@/components/navbar/navbar2";
 import { SidebarToggleProvider } from "@/components/sidebar/sidebar-toggle-context";
+import Sidebar from "@/components/sidebar/sidebar";
 import { Footer } from "@/components/footer/footer";
 import { AdminStepUpProvider } from "@/components/admin/admin-shared/admin-step-up-provider";
 
@@ -31,6 +32,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <main className="min-h-screen pt-14">
                 <Suspense fallback={null}>{children}</Suspense>
               </main>
+              <Sidebar />
             </SidebarToggleProvider>
             <Suspense>
               <Footer />
