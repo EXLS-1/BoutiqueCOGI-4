@@ -1,0 +1,14 @@
+[
+  {
+    "id": "add-LOW-value-AuditSeverity",
+    "label": "Add LOW value to AuditSeverity enum",
+    "operationClass": "additive",
+    "sql": "ALTER TYPE \"public\".\"AuditSeverity\" ADD VALUE 'LOW'"
+  },
+  {
+    "id": "add-ERROR-value-AuditSeverity",
+    "label": "Add ERROR value to AuditSeverity enum",
+    "operationClass": "additive",
+    "sql": "ALTER TYPE \"public\".\"AuditSeverity\" ADD VALUE 'ERROR'"
+  }
+]

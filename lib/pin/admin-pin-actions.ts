@@ -32,7 +32,7 @@ async function writePinConfigAudit(
     userId,
     roleLevel,
     action: "USER_STEP_UP_PIN_CHANGE",
-    targetType: "user_security",
+    targetType: "user_security" as const,
     targetId: userId,
     entity: "SECURITY",
     entityType: "user_security",

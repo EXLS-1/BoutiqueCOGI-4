@@ -79,7 +79,7 @@ async function writePinAudit(params: {
     userId: params.userId,
     roleLevel: params.roleLevel,
     action: params.action,
-    targetType: "user_security",
+    targetType: "user_security" as const,
     targetId: params.userId,
     entity: "SECURITY",
     entityType: "user_security",

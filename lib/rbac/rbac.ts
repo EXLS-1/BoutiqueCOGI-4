@@ -1,3 +1,5 @@
+// lib/rbac/rbac.ts
+
 /**
  * @file lib/rbac/rbac.ts
  * @description Définition canonique des rôles, niveaux et hiérarchie RBAC.
@@ -7,6 +9,8 @@
  *   1 SUPER_ADMIN → 2 ADMIN → 3 MANAGER → 4 SUPERVISOR
  *   → 5 TEAM_LEADER → 6 AGENT → 7 USER → 8 GUEST
  */
+
+import { currentUser } from "@clerk/nextjs/server";
 
 // ─────────────────────────────────────────────────────────────
 // RESTRICTIONS
@@ -420,3 +424,40 @@ export function hasAnyPermission(role: Role, permissions: PermissionCode[]): boo
 
 /** Vérifie si une restriction est activée. */
 /** Checks if a restriction is enabled for a given role. */
+
+
+// Module server-side uniquement. Fournit des fonctions utilitaires
+// pour la gestion des rôles et de l'utilisateur courant.
+// Utilise Clerk pour l'authentification et les claims.
+// "use server";
+
+
+/**
+ * Récupère l'utilisateur actuel depuis Clerk avec son niveau de rôle.
+ * Utilise les claims personnalisés Clerk pour extraire roleLevel.
+ * @returns Objet contenant l'ID utilisateur et son niveau de rôle, ou null
+ */
+export async function getCurrentUserWithRole() {
+  try {
+    const clerkUser = await currentUser();
+
+    if (clerkUser && clerkUser.id) {
+      // In Clerk v7, custom metadata is accessed via publicMetadata or privateMetadata
+      // sessionClaims may not exist directly on the User type
+      const level =
+        ((clerkUser.publicMetadata as { custom?: { roleLevel?: number } })?.custom?.roleLevel ??
+          (clerkUser.privateMetadata as { custom?: { roleLevel?: number } })?.custom?.roleLevel) ??
+        7 // DEFAULT: USER level (7)
+      ;
+      return {
+        user: {
+          id: clerkUser.id,
+          level: level,
+        },
+      };
+    }
+  } catch (error) {
+    console.error("[rbac] Erreur:", error);
+  }
+  return null;
+}

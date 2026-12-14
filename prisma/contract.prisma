@@ -1579,55 +1579,72 @@ namespace public {
   // AUDIT & SÃƒâ€°CURITÃƒâ€°
   // ==========================================
   model AuditLog {
-    id         String                   @onCreate(uuid(7))
-    userId     String?
-    roleLevel  Int                      @default(7)
-    action     String
-    targetId   String?
-    targetType String?
-    actorName  String?
-    actorEmail String?
-    severity   pg.enum(AuditSeverity)   @default("INFO")
-    entity     String?
-    entityType String?
-    entityId   String?
-    newValue   Json?
-    oldValue   Json?
-    metadata   Jsonb
-    ip         String?
-    details    Text?
-    ipAddress  String?
-    userAgent  String?
-    location   String?
-    browser    String?
-    os         String?
-    device     String?
-    referrer   String?
-    screenRes  String?
-    duration   Int?
-    status     String?                  @default("SUCCESS")
-    error      String?
-    errorCode  Varchar(128)?
-    reason     Text?
-    payload    Json?
-    response   Json?
-    context    Json?
-    sessionId  String?
-    traceId    Varchar(128)?
-    createdAt  TimestamptzJsDate(6)     @onCreate(now())
-    updatedAt  TimestamptzJsDate(6)     @onCreate(now()) @onUpdate(now())
+    id               Uuid      @id @onCreate(uuid(7))
+  createdAt        TimestamptzJsDate(6) @default(now())
 
-    @@id([id, createdAt], map: "audit_log_pkey")
-    @@index([userId], map: "audit_log_user_id_idx")
-    @@index([action], map: "audit_log_action_idx")
-    @@index([entity], map: "audit_log_entity_idx")
-    @@index([createdAt], map: "audit_log_created_at_idx")
-    @@index([targetId, targetType], map: "audit_log_target_idx")
-    @@index([severity], map: "audit_log_severity_idx")
-    @@index([action, createdAt], map: "audit_log_action_time_idx")
-    @@index([metadata], type: "gin", map: "audit_log_metadata_gin_idx")
-    @@rls
-    @@map("audit_log")
+  // Action & cible
+  action           Varchar(120)
+  entity           Varchar(60)?
+  entityId         Varchar(120)?
+
+  // Acteur
+  userId           Varchar(120)?
+  actorId          Varchar(120)?
+  actorType        Varchar(40)?
+  actorName        Varchar(255)?
+  actorEmail       Varchar(255)?
+  impersonatedBy   Varchar(120)?
+  roleLevel        Int           @default(0)
+
+  // Diffs & payloads
+  oldValue         Json?
+  newValue         Json?
+  metadata         Json?
+  payload          Json?
+
+  // Contexte requête
+  ipAddress        Varchar(45)?
+  userAgent        Text?
+  sessionId        Varchar(120)?
+  traceId          Varchar(120)?
+  correlationId    Varchar(120)?
+  requestPath      Varchar(500)?
+  requestMethod    Varchar(10)?
+  browser          Varchar(120)?
+  os               Varchar(120)?
+  device           Varchar(120)?
+
+  // Résultat
+  severity         pg.enum(AuditSeverity) @default("INFO")
+  status           Varchar(20)?   // SUCCESS | FAILED | PENDING
+  success          Boolean?
+  error            Text?
+  errorCode        Varchar(60)?
+  reason           Text?
+  details          Text?
+  duration         Int?
+
+  // Intégrité (tamper detection)
+  hash             Varchar(64)?
+  previousHash     Varchar(64)?
+
+  // ── Indexes optimisés ──
+  @@index([createdAt])
+  @@index([action, createdAt])
+  @@index([entity, entityId, createdAt])
+  @@index([entityId])
+  @@index([userId, createdAt])
+  @@index([actorId, createdAt])
+  @@index([severity, createdAt])
+  @@index([status])
+  @@index([correlationId])
+  @@index([traceId])
+  @@index([success])
+
+  // Index partiel sur les événements critiques (reste petit, très rapide)
+  @@index([createdAt], where: sql`severity = 'CRITICAL'`, name: "audit_logs_critical_idx")
+
+  @@map("audit_log")
   }
 
   model AuditOutbox {
@@ -2051,7 +2068,9 @@ namespace public {
 
   native_enum AuditSeverity {
     INFO = "INFO"
+    LOW = "LOW"
     WARNING = "WARNING"
+    ERROR = "ERROR"
     CRITICAL = "CRITICAL"
   }
 

@@ -23,9 +23,9 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'1a56ee671c6c59e6c10a6f4a0f6505295333d859a08b478235863972f98bdd61'>;
+  StorageHashBase<'0ec7137993e3c9ee221a940a2636571d437cf025d224aa3870550fefca639f1c'>;
 export type ExecutionHash =
-  ExecutionHashBase<'aee4e23accc40ed342ace4f78a8166df5fcaccb78ac80e6c3955d176c2863e74'>;
+  ExecutionHashBase<'d6ab5803ed725c105f502843956b9af4b1f028d03100d6268c00b96cbc52c4a9'>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
 
@@ -280,8 +280,8 @@ type FieldTypeOverrides = {
     readonly models: {
       readonly AuditLog: {
         readonly severity: {
-          readonly output: 'INFO' | 'WARNING' | 'CRITICAL';
-          readonly input: 'INFO' | 'WARNING' | 'CRITICAL';
+          readonly output: 'INFO' | 'LOW' | 'WARNING' | 'ERROR' | 'CRITICAL';
+          readonly input: 'INFO' | 'LOW' | 'WARNING' | 'ERROR' | 'CRITICAL';
         };
       };
       readonly Coupon: {
@@ -536,8 +536,8 @@ type ColumnTypeOverrides = {
   readonly public: {
     readonly audit_log: {
       readonly severity: {
-        readonly output: 'INFO' | 'WARNING' | 'CRITICAL';
-        readonly input: 'INFO' | 'WARNING' | 'CRITICAL';
+        readonly output: 'INFO' | 'LOW' | 'WARNING' | 'ERROR' | 'CRITICAL';
+        readonly input: 'INFO' | 'LOW' | 'WARNING' | 'ERROR' | 'CRITICAL';
       };
     };
     readonly coupon: {
@@ -895,39 +895,38 @@ export namespace Models {
   export type public_AuditLog = {
     action: FieldOutputTypes['public']['AuditLog']['action'];
     actorEmail: FieldOutputTypes['public']['AuditLog']['actorEmail'];
+    actorId: FieldOutputTypes['public']['AuditLog']['actorId'];
     actorName: FieldOutputTypes['public']['AuditLog']['actorName'];
+    actorType: FieldOutputTypes['public']['AuditLog']['actorType'];
     browser: FieldOutputTypes['public']['AuditLog']['browser'];
-    context: FieldOutputTypes['public']['AuditLog']['context'];
+    correlationId: FieldOutputTypes['public']['AuditLog']['correlationId'];
     createdAt: FieldOutputTypes['public']['AuditLog']['createdAt'];
     details: FieldOutputTypes['public']['AuditLog']['details'];
     device: FieldOutputTypes['public']['AuditLog']['device'];
     duration: FieldOutputTypes['public']['AuditLog']['duration'];
     entity: FieldOutputTypes['public']['AuditLog']['entity'];
     entityId: FieldOutputTypes['public']['AuditLog']['entityId'];
-    entityType: FieldOutputTypes['public']['AuditLog']['entityType'];
     error: FieldOutputTypes['public']['AuditLog']['error'];
     errorCode: FieldOutputTypes['public']['AuditLog']['errorCode'];
+    hash: FieldOutputTypes['public']['AuditLog']['hash'];
     id: FieldOutputTypes['public']['AuditLog']['id'];
-    ip: FieldOutputTypes['public']['AuditLog']['ip'];
+    impersonatedBy: FieldOutputTypes['public']['AuditLog']['impersonatedBy'];
     ipAddress: FieldOutputTypes['public']['AuditLog']['ipAddress'];
-    location: FieldOutputTypes['public']['AuditLog']['location'];
     metadata: FieldOutputTypes['public']['AuditLog']['metadata'];
     newValue: FieldOutputTypes['public']['AuditLog']['newValue'];
     oldValue: FieldOutputTypes['public']['AuditLog']['oldValue'];
     os: FieldOutputTypes['public']['AuditLog']['os'];
     payload: FieldOutputTypes['public']['AuditLog']['payload'];
+    previousHash: FieldOutputTypes['public']['AuditLog']['previousHash'];
     reason: FieldOutputTypes['public']['AuditLog']['reason'];
-    referrer: FieldOutputTypes['public']['AuditLog']['referrer'];
-    response: FieldOutputTypes['public']['AuditLog']['response'];
+    requestMethod: FieldOutputTypes['public']['AuditLog']['requestMethod'];
+    requestPath: FieldOutputTypes['public']['AuditLog']['requestPath'];
     roleLevel: FieldOutputTypes['public']['AuditLog']['roleLevel'];
-    screenRes: FieldOutputTypes['public']['AuditLog']['screenRes'];
     sessionId: FieldOutputTypes['public']['AuditLog']['sessionId'];
     severity: FieldOutputTypes['public']['AuditLog']['severity'];
     status: FieldOutputTypes['public']['AuditLog']['status'];
-    targetId: FieldOutputTypes['public']['AuditLog']['targetId'];
-    targetType: FieldOutputTypes['public']['AuditLog']['targetType'];
+    success: FieldOutputTypes['public']['AuditLog']['success'];
     traceId: FieldOutputTypes['public']['AuditLog']['traceId'];
-    updatedAt: FieldOutputTypes['public']['AuditLog']['updatedAt'];
     userAgent: FieldOutputTypes['public']['AuditLog']['userAgent'];
     userId: FieldOutputTypes['public']['AuditLog']['userId'];
     readonly [RelationKeys]?: never;
@@ -3253,39 +3252,59 @@ type ContractBase = Omit<
             readonly audit_log: {
               columns: {
                 readonly action: {
-                  readonly dataType: 'pg/text';
-                  readonly codecId: 'pg/text@1';
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
                   readonly nullable: false;
+                  readonly typeParams: { readonly length: 120 };
                   readonly many: false;
                 };
                 readonly actorEmail: {
-                  readonly dataType: 'pg/text';
-                  readonly codecId: 'pg/text@1';
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
                   readonly nullable: true;
+                  readonly typeParams: { readonly length: 255 };
+                  readonly many: false;
+                };
+                readonly actorId: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly length: 120 };
                   readonly many: false;
                 };
                 readonly actorName: {
-                  readonly dataType: 'pg/text';
-                  readonly codecId: 'pg/text@1';
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
                   readonly nullable: true;
+                  readonly typeParams: { readonly length: 255 };
+                  readonly many: false;
+                };
+                readonly actorType: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly length: 40 };
                   readonly many: false;
                 };
                 readonly browser: {
-                  readonly dataType: 'pg/text';
-                  readonly codecId: 'pg/text@1';
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
                   readonly nullable: true;
+                  readonly typeParams: { readonly length: 120 };
                   readonly many: false;
                 };
-                readonly context: {
-                  readonly dataType: 'pg/json';
-                  readonly codecId: 'pg/json@1';
+                readonly correlationId: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
                   readonly nullable: true;
+                  readonly typeParams: { readonly length: 120 };
                   readonly many: false;
                 };
                 readonly createdAt: {
                   readonly dataType: 'pg/timestamptz';
                   readonly codecId: 'pg/timestamptz-date@1';
                   readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
                   readonly typeParams: { readonly precision: 6 };
                   readonly many: false;
                 };
@@ -3296,9 +3315,10 @@ type ContractBase = Omit<
                   readonly many: false;
                 };
                 readonly device: {
-                  readonly dataType: 'pg/text';
-                  readonly codecId: 'pg/text@1';
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
                   readonly nullable: true;
+                  readonly typeParams: { readonly length: 120 };
                   readonly many: false;
                 };
                 readonly duration: {
@@ -3308,21 +3328,17 @@ type ContractBase = Omit<
                   readonly many: false;
                 };
                 readonly entity: {
-                  readonly dataType: 'pg/text';
-                  readonly codecId: 'pg/text@1';
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
                   readonly nullable: true;
+                  readonly typeParams: { readonly length: 60 };
                   readonly many: false;
                 };
                 readonly entityId: {
-                  readonly dataType: 'pg/text';
-                  readonly codecId: 'pg/text@1';
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
                   readonly nullable: true;
-                  readonly many: false;
-                };
-                readonly entityType: {
-                  readonly dataType: 'pg/text';
-                  readonly codecId: 'pg/text@1';
-                  readonly nullable: true;
+                  readonly typeParams: { readonly length: 120 };
                   readonly many: false;
                 };
                 readonly error: {
@@ -3335,37 +3351,40 @@ type ContractBase = Omit<
                   readonly dataType: 'pg/varchar';
                   readonly codecId: 'sql/varchar@1';
                   readonly nullable: true;
-                  readonly typeParams: { readonly length: 128 };
+                  readonly typeParams: { readonly length: 60 };
+                  readonly many: false;
+                };
+                readonly hash: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly length: 64 };
                   readonly many: false;
                 };
                 readonly id: {
-                  readonly dataType: 'pg/text';
-                  readonly codecId: 'pg/text@1';
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
                   readonly nullable: false;
                   readonly many: false;
                 };
-                readonly ip: {
-                  readonly dataType: 'pg/text';
-                  readonly codecId: 'pg/text@1';
+                readonly impersonatedBy: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
                   readonly nullable: true;
+                  readonly typeParams: { readonly length: 120 };
                   readonly many: false;
                 };
                 readonly ipAddress: {
-                  readonly dataType: 'pg/text';
-                  readonly codecId: 'pg/text@1';
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
                   readonly nullable: true;
-                  readonly many: false;
-                };
-                readonly location: {
-                  readonly dataType: 'pg/text';
-                  readonly codecId: 'pg/text@1';
-                  readonly nullable: true;
+                  readonly typeParams: { readonly length: 45 };
                   readonly many: false;
                 };
                 readonly metadata: {
-                  readonly dataType: 'pg/jsonb';
-                  readonly codecId: 'pg/jsonb@1';
-                  readonly nullable: false;
+                  readonly dataType: 'pg/json';
+                  readonly codecId: 'pg/json@1';
+                  readonly nullable: true;
                   readonly many: false;
                 };
                 readonly newValue: {
@@ -3381,9 +3400,10 @@ type ContractBase = Omit<
                   readonly many: false;
                 };
                 readonly os: {
-                  readonly dataType: 'pg/text';
-                  readonly codecId: 'pg/text@1';
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
                   readonly nullable: true;
+                  readonly typeParams: { readonly length: 120 };
                   readonly many: false;
                 };
                 readonly payload: {
@@ -3392,22 +3412,31 @@ type ContractBase = Omit<
                   readonly nullable: true;
                   readonly many: false;
                 };
+                readonly previousHash: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly length: 64 };
+                  readonly many: false;
+                };
                 readonly reason: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
                   readonly nullable: true;
                   readonly many: false;
                 };
-                readonly referrer: {
-                  readonly dataType: 'pg/text';
-                  readonly codecId: 'pg/text@1';
+                readonly requestMethod: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
                   readonly nullable: true;
+                  readonly typeParams: { readonly length: 10 };
                   readonly many: false;
                 };
-                readonly response: {
-                  readonly dataType: 'pg/json';
-                  readonly codecId: 'pg/json@1';
+                readonly requestPath: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
                   readonly nullable: true;
+                  readonly typeParams: { readonly length: 500 };
                   readonly many: false;
                 };
                 readonly roleLevel: {
@@ -3416,20 +3445,15 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly default: {
                     readonly kind: 'literal';
-                    readonly value: DefaultLiteralValue<'pg/int4@1', 7>;
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
                   };
                   readonly many: false;
                 };
-                readonly screenRes: {
-                  readonly dataType: 'pg/text';
-                  readonly codecId: 'pg/text@1';
-                  readonly nullable: true;
-                  readonly many: false;
-                };
                 readonly sessionId: {
-                  readonly dataType: 'pg/text';
-                  readonly codecId: 'pg/text@1';
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
                   readonly nullable: true;
+                  readonly typeParams: { readonly length: 120 };
                   readonly many: false;
                 };
                 readonly severity: {
@@ -3444,24 +3468,15 @@ type ContractBase = Omit<
                   readonly many: false;
                 };
                 readonly status: {
-                  readonly dataType: 'pg/text';
-                  readonly codecId: 'pg/text@1';
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
                   readonly nullable: true;
-                  readonly default: {
-                    readonly kind: 'literal';
-                    readonly value: DefaultLiteralValue<'pg/text@1', 'SUCCESS'>;
-                  };
+                  readonly typeParams: { readonly length: 20 };
                   readonly many: false;
                 };
-                readonly targetId: {
-                  readonly dataType: 'pg/text';
-                  readonly codecId: 'pg/text@1';
-                  readonly nullable: true;
-                  readonly many: false;
-                };
-                readonly targetType: {
-                  readonly dataType: 'pg/text';
-                  readonly codecId: 'pg/text@1';
+                readonly success: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
                   readonly nullable: true;
                   readonly many: false;
                 };
@@ -3469,14 +3484,7 @@ type ContractBase = Omit<
                   readonly dataType: 'pg/varchar';
                   readonly codecId: 'sql/varchar@1';
                   readonly nullable: true;
-                  readonly typeParams: { readonly length: 128 };
-                  readonly many: false;
-                };
-                readonly updatedAt: {
-                  readonly dataType: 'pg/timestamptz';
-                  readonly codecId: 'pg/timestamptz-date@1';
-                  readonly nullable: false;
-                  readonly typeParams: { readonly precision: 6 };
+                  readonly typeParams: { readonly length: 120 };
                   readonly many: false;
                 };
                 readonly userAgent: {
@@ -3486,57 +3494,87 @@ type ContractBase = Omit<
                   readonly many: false;
                 };
                 readonly userId: {
-                  readonly dataType: 'pg/text';
-                  readonly codecId: 'pg/text@1';
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
                   readonly nullable: true;
+                  readonly typeParams: { readonly length: 120 };
                   readonly many: false;
                 };
               };
-              primaryKey: {
-                readonly columns: readonly ['id', 'createdAt'];
-                readonly name: 'audit_log_pkey';
-              };
+              primaryKey: { readonly columns: readonly ['id'] };
               uniques: readonly [];
               indexes: readonly [
                 {
-                  readonly name: 'audit_log_action_idx';
-                  readonly columns: readonly ['action'];
-                  readonly unique: false;
-                },
-                {
-                  readonly name: 'audit_log_action_time_idx';
+                  readonly name: 'audit_log_action_createdAt_idx_a6d20b4b';
+                  readonly prefix: 'audit_log_action_createdAt_idx';
                   readonly columns: readonly ['action', 'createdAt'];
                   readonly unique: false;
                 },
                 {
-                  readonly name: 'audit_log_created_at_idx';
+                  readonly name: 'audit_log_actorId_createdAt_idx_0e9f1adf';
+                  readonly prefix: 'audit_log_actorId_createdAt_idx';
+                  readonly columns: readonly ['actorId', 'createdAt'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'audit_log_correlationId_idx_d20f6416';
+                  readonly prefix: 'audit_log_correlationId_idx';
+                  readonly columns: readonly ['correlationId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'audit_log_createdAt_idx_9575dbd7';
+                  readonly prefix: 'audit_log_createdAt_idx';
                   readonly columns: readonly ['createdAt'];
                   readonly unique: false;
                 },
                 {
-                  readonly name: 'audit_log_entity_idx';
-                  readonly columns: readonly ['entity'];
+                  readonly name: 'audit_log_entityId_idx_18814ca5';
+                  readonly prefix: 'audit_log_entityId_idx';
+                  readonly columns: readonly ['entityId'];
                   readonly unique: false;
                 },
                 {
-                  readonly name: 'audit_log_metadata_gin_idx';
-                  readonly columns: readonly ['metadata'];
-                  readonly unique: false;
-                  readonly type: 'gin';
-                },
-                {
-                  readonly name: 'audit_log_severity_idx';
-                  readonly columns: readonly ['severity'];
+                  readonly name: 'audit_log_entity_entityId_createdAt_idx_880d82e0';
+                  readonly prefix: 'audit_log_entity_entityId_createdAt_idx';
+                  readonly columns: readonly ['entity', 'entityId', 'createdAt'];
                   readonly unique: false;
                 },
                 {
-                  readonly name: 'audit_log_target_idx';
-                  readonly columns: readonly ['targetId', 'targetType'];
+                  readonly name: 'audit_log_severity_createdAt_idx_a0fd2e7d';
+                  readonly prefix: 'audit_log_severity_createdAt_idx';
+                  readonly columns: readonly ['severity', 'createdAt'];
                   readonly unique: false;
                 },
                 {
-                  readonly name: 'audit_log_user_id_idx';
-                  readonly columns: readonly ['userId'];
+                  readonly name: 'audit_log_status_idx_e98638ab';
+                  readonly prefix: 'audit_log_status_idx';
+                  readonly columns: readonly ['status'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'audit_log_success_idx_fbbde0a7';
+                  readonly prefix: 'audit_log_success_idx';
+                  readonly columns: readonly ['success'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'audit_log_traceId_idx_8a719896';
+                  readonly prefix: 'audit_log_traceId_idx';
+                  readonly columns: readonly ['traceId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'audit_log_userId_createdAt_idx_f726f04a';
+                  readonly prefix: 'audit_log_userId_createdAt_idx';
+                  readonly columns: readonly ['userId', 'createdAt'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'audit_logs_critical_idx_8b5775f0';
+                  readonly prefix: 'audit_logs_critical_idx';
+                  readonly columns: readonly ['createdAt'];
+                  readonly where: "severity = 'CRITICAL'";
                   readonly unique: false;
                 },
               ];
@@ -12909,7 +12947,7 @@ type ContractBase = Omit<
           readonly valueSet: {
             readonly AuditSeverity: {
               readonly kind: 'valueSet';
-              readonly values: readonly ['INFO', 'WARNING', 'CRITICAL'];
+              readonly values: readonly ['INFO', 'LOW', 'WARNING', 'ERROR', 'CRITICAL'];
             };
             readonly Currency: {
               readonly kind: 'valueSet';
@@ -14023,23 +14061,59 @@ type ContractBase = Omit<
             readonly fields: {
               readonly action: {
                 readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 120 };
+                };
               };
               readonly actorEmail: {
                 readonly nullable: true;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 255 };
+                };
+              };
+              readonly actorId: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 120 };
+                };
               };
               readonly actorName: {
                 readonly nullable: true;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 255 };
+                };
+              };
+              readonly actorType: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 40 };
+                };
               };
               readonly browser: {
                 readonly nullable: true;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 120 };
+                };
               };
-              readonly context: {
+              readonly correlationId: {
                 readonly nullable: true;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/json@1' };
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 120 };
+                };
               };
               readonly createdAt: {
                 readonly nullable: false;
@@ -14055,7 +14129,11 @@ type ContractBase = Omit<
               };
               readonly device: {
                 readonly nullable: true;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 120 };
+                };
               };
               readonly duration: {
                 readonly nullable: true;
@@ -14063,15 +14141,19 @@ type ContractBase = Omit<
               };
               readonly entity: {
                 readonly nullable: true;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 60 };
+                };
               };
               readonly entityId: {
                 readonly nullable: true;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
-              };
-              readonly entityType: {
-                readonly nullable: true;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 120 };
+                };
               };
               readonly error: {
                 readonly nullable: true;
@@ -14082,28 +14164,40 @@ type ContractBase = Omit<
                 readonly type: {
                   readonly kind: 'scalar';
                   readonly codecId: 'sql/varchar@1';
-                  readonly typeParams: { readonly length: 128 };
+                  readonly typeParams: { readonly length: 60 };
+                };
+              };
+              readonly hash: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 64 };
                 };
               };
               readonly id: {
                 readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
               };
-              readonly ip: {
+              readonly impersonatedBy: {
                 readonly nullable: true;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 120 };
+                };
               };
               readonly ipAddress: {
                 readonly nullable: true;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
-              };
-              readonly location: {
-                readonly nullable: true;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 45 };
+                };
               };
               readonly metadata: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/jsonb@1' };
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/json@1' };
               };
               readonly newValue: {
                 readonly nullable: true;
@@ -14115,35 +14209,55 @@ type ContractBase = Omit<
               };
               readonly os: {
                 readonly nullable: true;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 120 };
+                };
               };
               readonly payload: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/json@1' };
               };
+              readonly previousHash: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 64 };
+                };
+              };
               readonly reason: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
-              readonly referrer: {
+              readonly requestMethod: {
                 readonly nullable: true;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 10 };
+                };
               };
-              readonly response: {
+              readonly requestPath: {
                 readonly nullable: true;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/json@1' };
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 500 };
+                };
               };
               readonly roleLevel: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
-              readonly screenRes: {
-                readonly nullable: true;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
-              };
               readonly sessionId: {
                 readonly nullable: true;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 120 };
+                };
               };
               readonly severity: {
                 readonly nullable: false;
@@ -14155,30 +14269,22 @@ type ContractBase = Omit<
               };
               readonly status: {
                 readonly nullable: true;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 20 };
+                };
               };
-              readonly targetId: {
+              readonly success: {
                 readonly nullable: true;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
-              };
-              readonly targetType: {
-                readonly nullable: true;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
               };
               readonly traceId: {
                 readonly nullable: true;
                 readonly type: {
                   readonly kind: 'scalar';
                   readonly codecId: 'sql/varchar@1';
-                  readonly typeParams: { readonly length: 128 };
-                };
-              };
-              readonly updatedAt: {
-                readonly nullable: false;
-                readonly type: {
-                  readonly kind: 'scalar';
-                  readonly codecId: 'pg/timestamptz-date@1';
-                  readonly typeParams: { readonly precision: 6 };
+                  readonly typeParams: { readonly length: 120 };
                 };
               };
               readonly userAgent: {
@@ -14187,7 +14293,11 @@ type ContractBase = Omit<
               };
               readonly userId: {
                 readonly nullable: true;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 120 };
+                };
               };
             };
             readonly relations: Record<string, never>;
@@ -14197,39 +14307,38 @@ type ContractBase = Omit<
               readonly fields: {
                 readonly action: { readonly column: 'action' };
                 readonly actorEmail: { readonly column: 'actorEmail' };
+                readonly actorId: { readonly column: 'actorId' };
                 readonly actorName: { readonly column: 'actorName' };
+                readonly actorType: { readonly column: 'actorType' };
                 readonly browser: { readonly column: 'browser' };
-                readonly context: { readonly column: 'context' };
+                readonly correlationId: { readonly column: 'correlationId' };
                 readonly createdAt: { readonly column: 'createdAt' };
                 readonly details: { readonly column: 'details' };
                 readonly device: { readonly column: 'device' };
                 readonly duration: { readonly column: 'duration' };
                 readonly entity: { readonly column: 'entity' };
                 readonly entityId: { readonly column: 'entityId' };
-                readonly entityType: { readonly column: 'entityType' };
                 readonly error: { readonly column: 'error' };
                 readonly errorCode: { readonly column: 'errorCode' };
+                readonly hash: { readonly column: 'hash' };
                 readonly id: { readonly column: 'id' };
-                readonly ip: { readonly column: 'ip' };
+                readonly impersonatedBy: { readonly column: 'impersonatedBy' };
                 readonly ipAddress: { readonly column: 'ipAddress' };
-                readonly location: { readonly column: 'location' };
                 readonly metadata: { readonly column: 'metadata' };
                 readonly newValue: { readonly column: 'newValue' };
                 readonly oldValue: { readonly column: 'oldValue' };
                 readonly os: { readonly column: 'os' };
                 readonly payload: { readonly column: 'payload' };
+                readonly previousHash: { readonly column: 'previousHash' };
                 readonly reason: { readonly column: 'reason' };
-                readonly referrer: { readonly column: 'referrer' };
-                readonly response: { readonly column: 'response' };
+                readonly requestMethod: { readonly column: 'requestMethod' };
+                readonly requestPath: { readonly column: 'requestPath' };
                 readonly roleLevel: { readonly column: 'roleLevel' };
-                readonly screenRes: { readonly column: 'screenRes' };
                 readonly sessionId: { readonly column: 'sessionId' };
                 readonly severity: { readonly column: 'severity' };
                 readonly status: { readonly column: 'status' };
-                readonly targetId: { readonly column: 'targetId' };
-                readonly targetType: { readonly column: 'targetType' };
+                readonly success: { readonly column: 'success' };
                 readonly traceId: { readonly column: 'traceId' };
-                readonly updatedAt: { readonly column: 'updatedAt' };
                 readonly userAgent: { readonly column: 'userAgent' };
                 readonly userId: { readonly column: 'userId' };
               };
@@ -23001,39 +23110,10 @@ type ContractBase = Omit<
           };
         },
         {
-          readonly onCreate: {
-            readonly id: 'timestampNow';
-            readonly kind: 'generator';
-            readonly params: { readonly precision: 6 };
-          };
-          readonly ref: {
-            readonly entry: 'audit_log';
-            readonly field: 'createdAt';
-            readonly namespace: 'public';
-          };
-        },
-        {
           readonly onCreate: { readonly id: 'uuidv7'; readonly kind: 'generator' };
           readonly ref: {
             readonly entry: 'audit_log';
             readonly field: 'id';
-            readonly namespace: 'public';
-          };
-        },
-        {
-          readonly onCreate: {
-            readonly id: 'timestampNow';
-            readonly kind: 'generator';
-            readonly params: { readonly precision: 6 };
-          };
-          readonly onUpdate: {
-            readonly id: 'timestampNow';
-            readonly kind: 'generator';
-            readonly params: { readonly precision: 6 };
-          };
-          readonly ref: {
-            readonly entry: 'audit_log';
-            readonly field: 'updatedAt';
             readonly namespace: 'public';
           };
         },

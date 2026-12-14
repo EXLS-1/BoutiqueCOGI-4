@@ -1,0 +1,84 @@
+2026-09-29 19:17:28.628 WAT [13256] LOG:  starting PostgreSQL 16.4, compiled by Visual C++ build 1940, 64-bit
+2026-09-29 19:17:28.686 WAT [13256] LOG:  listening on IPv6 address "::1", port 5432
+2026-09-29 19:17:28.687 WAT [13256] LOG:  listening on IPv4 address "127.0.0.1", port 5432
+2026-09-29 19:17:28.891 WAT [18112] LOG:  database system was shut down at 2026-09-29 19:17:12 WAT
+2026-09-29 19:17:28.957 WAT [13256] LOG:  database system is ready to accept connections
+2026-09-29 19:20:43.831 WAT [4572] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.
+	
+2026-09-29 19:22:29.015 WAT [6900] LOG:  checkpoint starting: time
+2026-09-29 19:22:33.079 WAT [6900] LOG:  checkpoint complete: wrote 37 buffers (0.2%); 0 WAL file(s) added, 0 removed, 0 recycled; write=3.966 s, sync=0.022 s, total=4.075 s; sync files=10, longest=0.006 s, average=0.003 s; distance=194 kB, estimate=194 kB; lsn=0/15A8B18, redo lsn=0/15A8AE0
+2026-09-29 19:27:29.106 WAT [6900] LOG:  checkpoint starting: time
+2026-09-29 19:28:05.607 WAT [6900] LOG:  checkpoint complete: wrote 319 buffers (1.9%); 0 WAL file(s) added, 0 removed, 0 recycled; write=35.518 s, sync=0.918 s, total=36.503 s; sync files=598, longest=0.009 s, average=0.002 s; distance=3202 kB, estimate=3202 kB; lsn=0/18C93A0, redo lsn=0/18C9368
+2026-09-29 19:35:17.856 WAT [7960] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.
+	
+2026-09-29 19:36:50.724 WAT [17364] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.
+	
+2026-09-29 19:37:29.879 WAT [6900] LOG:  checkpoint starting: time
+2026-09-29 19:37:40.053 WAT [6900] LOG:  checkpoint complete: wrote 90 buffers (0.5%); 0 WAL file(s) added, 0 removed, 0 recycled; write=10.004 s, sync=0.111 s, total=10.179 s; sync files=50, longest=0.008 s, average=0.003 s; distance=565 kB, estimate=2938 kB; lsn=0/1969898, redo lsn=0/1956870
+2026-09-29 19:49:03.340 WAT [11484] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.
+	
+2026-09-29 19:52:29.336 WAT [6900] LOG:  checkpoint starting: time
+2026-09-29 19:52:43.860 WAT [6900] LOG:  checkpoint complete: wrote 127 buffers (0.8%); 0 WAL file(s) added, 0 removed, 0 recycled; write=14.373 s, sync=0.092 s, total=14.527 s; sync files=72, longest=0.007 s, average=0.002 s; distance=482 kB, estimate=2692 kB; lsn=0/19CF280, redo lsn=0/19CF248
+2026-09-29 19:56:57.175 WAT [17956] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.
+	
+2026-09-29 19:57:29.885 WAT [6900] LOG:  checkpoint starting: time
+2026-09-29 19:57:33.284 WAT [6900] LOG:  checkpoint complete: wrote 27 buffers (0.2%); 0 WAL file(s) added, 0 removed, 0 recycled; write=3.279 s, sync=0.030 s, total=3.402 s; sync files=16, longest=0.008 s, average=0.002 s; distance=244 kB, estimate=2448 kB; lsn=0/1A23750, redo lsn=0/1A0C550
+2026-09-29 20:29:59.280 WAT [23412] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.
+	
+2026-09-29 20:32:29.450 WAT [6900] LOG:  checkpoint starting: time
+2026-09-29 20:32:36.986 WAT [6900] LOG:  checkpoint complete: wrote 44 buffers (0.3%); 0 WAL file(s) added, 0 removed, 0 recycled; write=6.964 s, sync=0.088 s, total=7.573 s; sync files=20, longest=0.013 s, average=0.005 s; distance=356 kB, estimate=2238 kB; lsn=0/1A65880, redo lsn=0/1A65848
+2026-09-29 20:33:38.117 WAT [16308] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.
+	
+2026-09-29 20:37:29.179 WAT [6900] LOG:  checkpoint starting: time
+2026-09-29 20:37:39.260 WAT [6900] LOG:  checkpoint complete: wrote 53 buffers (0.3%); 0 WAL file(s) added, 0 removed, 0 recycled; write=9.307 s, sync=0.534 s, total=10.106 s; sync files=31, longest=0.031 s, average=0.018 s; distance=341 kB, estimate=2049 kB; lsn=0/1ABAD80, redo lsn=0/1ABAD48
+2026-09-29 20:46:11.778 WAT [18028] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.
+	
+2026-09-29 20:47:29.518 WAT [6900] LOG:  checkpoint starting: time
+2026-09-29 20:47:45.236 WAT [6900] LOG:  checkpoint complete: wrote 89 buffers (0.5%); 0 WAL file(s) added, 0 removed, 0 recycled; write=15.043 s, sync=0.301 s, total=15.757 s; sync files=56, longest=0.022 s, average=0.006 s; distance=647 kB, estimate=1909 kB; lsn=0/1B5CC98, redo lsn=0/1B5CC60
+2026-09-29 21:16:54.954 WAT [19136] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.
+	
+2026-09-29 21:17:29.551 WAT [6900] LOG:  checkpoint starting: time
+2026-09-29 21:17:43.113 WAT [6900] LOG:  checkpoint complete: wrote 69 buffers (0.4%); 1 WAL file(s) added, 0 removed, 0 recycled; write=11.747 s, sync=0.129 s, total=13.569 s; sync files=65, longest=0.015 s, average=0.002 s; distance=544 kB, estimate=1772 kB; lsn=0/1C2FC00, redo lsn=0/1BE4D48
+2026-09-29 21:23:57.715 WAT [20252] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.
+	
+2026-09-29 21:27:29.193 WAT [6900] LOG:  checkpoint starting: time
+2026-09-29 21:27:45.923 WAT [6900] LOG:  checkpoint complete: wrote 119 buffers (0.7%); 0 WAL file(s) added, 0 removed, 0 recycled; write=16.450 s, sync=0.168 s, total=16.744 s; sync files=70, longest=0.029 s, average=0.003 s; distance=764 kB, estimate=1671 kB; lsn=0/1CA4078, redo lsn=0/1CA4040
+2026-09-29 21:29:04.501 WAT [11412] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.
+	
+2026-09-29 21:32:29.081 WAT [6900] LOG:  checkpoint starting: time
+2026-09-29 21:32:45.342 WAT [6900] LOG:  checkpoint complete: wrote 120 buffers (0.7%); 0 WAL file(s) added, 0 removed, 0 recycled; write=16.016 s, sync=0.110 s, total=16.269 s; sync files=71, longest=0.008 s, average=0.002 s; distance=795 kB, estimate=1584 kB; lsn=0/1D6AF20, redo lsn=0/1D6AEE8
+2026-09-29 21:36:45.683 WAT [10716] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.
+	
+2026-09-29 21:37:29.388 WAT [6900] LOG:  checkpoint starting: time
+2026-09-29 21:37:43.291 WAT [6900] LOG:  checkpoint complete: wrote 85 buffers (0.5%); 0 WAL file(s) added, 0 removed, 0 recycled; write=13.720 s, sync=0.122 s, total=13.906 s; sync files=62, longest=0.009 s, average=0.002 s; distance=565 kB, estimate=1482 kB; lsn=0/1E1CB90, redo lsn=0/1DF86E0
+2026-09-30 07:33:45.803 WAT [6900] LOG:  checkpoint starting: time
+2026-09-30 07:33:48.042 WAT [15440] LOG:  could not receive data from client: An existing connection was forcibly closed by the remote host.
+	
+2026-09-30 07:33:56.884 WAT [6900] LOG:  checkpoint complete: wrote 84 buffers (0.5%); 0 WAL file(s) added, 0 removed, 0 recycled; write=10.487 s, sync=0.167 s, total=11.108 s; sync files=52, longest=0.016 s, average=0.004 s; distance=666 kB, estimate=1400 kB; lsn=0/1EC38A0, redo lsn=0/1E9F0E0
+2026-09-30 07:38:45.982 WAT [6900] LOG:  checkpoint starting: time
+2026-09-30 07:38:58.628 WAT [6900] LOG:  checkpoint complete: wrote 99 buffers (0.6%); 0 WAL file(s) added, 0 removed, 0 recycled; write=12.359 s, sync=0.202 s, total=12.647 s; sync files=58, longest=0.012 s, average=0.004 s; distance=393 kB, estimate=1300 kB; lsn=0/1F01710, redo lsn=0/1F016D8
+2026-09-30 09:04:49.357 WAT [13256] LOG:  background worker "logical replication launcher" (PID 10952) was terminated by exception 0xC000013A
+2026-09-30 09:04:49.357 WAT [13256] HINT:  See C include file "ntstatus.h" for a description of the hexadecimal value.
+2026-09-30 09:04:49.456 WAT [13256] LOG:  terminating any other active server processes
+2026-10-23 00:04:23.910 WAT [9080] LOG:  starting PostgreSQL 16.4, compiled by Visual C++ build 1940, 64-bit
+2026-10-23 00:04:25.565 WAT [9080] LOG:  could not bind IPv6 address "::1": Only one usage of each socket address (protocol/network address/port) is normally permitted.
+	
+2026-10-23 00:04:25.565 WAT [9080] HINT:  Is another postmaster already running on port 5432? If not, wait a few seconds and retry.
+2026-10-23 00:04:25.567 WAT [9080] LOG:  listening on IPv4 address "127.0.0.1", port 5432
+2026-10-23 00:04:27.730 WAT [17176] LOG:  database system was interrupted; last known up at 2026-09-30 07:38:58 WAT
+2026-10-23 00:04:37.793 WAT [17176] LOG:  syncing data directory (fsync), elapsed time: 10.05 s, current path: ./base/4/2754
+2026-10-23 00:04:47.740 WAT [17176] LOG:  syncing data directory (fsync), elapsed time: 20.00 s, current path: ./base/5/17587
+2026-10-23 00:04:48.490 WAT [17176] LOG:  database system was not properly shut down; automatic recovery in progress
+2026-10-23 00:04:48.549 WAT [17176] LOG:  redo starts at 0/1F016D8
+2026-10-23 00:04:48.552 WAT [17176] LOG:  invalid record length at 0/1F017C0: expected at least 24, got 0
+2026-10-23 00:04:48.552 WAT [17176] LOG:  redo done at 0/1F01788 system usage: CPU: user: 0.00 s, system: 0.00 s, elapsed: 0.00 s
+2026-10-23 00:04:48.615 WAT [17420] LOG:  checkpoint starting: end-of-recovery immediate wait
+2026-10-23 00:04:48.675 WAT [17420] LOG:  checkpoint complete: wrote 3 buffers (0.0%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.015 s, sync=0.005 s, total=0.082 s; sync files=2, longest=0.003 s, average=0.003 s; distance=0 kB, estimate=0 kB; lsn=0/1F017C0, redo lsn=0/1F017C0
+2026-10-23 00:04:48.927 WAT [9080] LOG:  database system is ready to accept connections
+2026-10-23 04:41:09.073 WAT [9080] LOG:  received fast shutdown request
+2026-10-23 04:41:09.107 WAT [9080] LOG:  aborting any active transactions
+2026-10-23 04:41:09.685 WAT [9080] LOG:  background worker "logical replication launcher" (PID 14996) exited with exit code 1
+2026-10-23 04:41:09.703 WAT [17420] LOG:  shutting down
+2026-10-23 04:41:09.726 WAT [17420] LOG:  checkpoint starting: shutdown immediate
+2026-10-23 04:41:10.288 WAT [17420] LOG:  checkpoint complete: wrote 0 buffers (0.0%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.193 s, sync=0.032 s, total=0.571 s; sync files=0, longest=0.000 s, average=0.000 s; distance=0 kB, estimate=0 kB; lsn=0/1F01870, redo lsn=0/1F01870
+2026-10-23 04:41:10.971 WAT [9080] LOG:  database system is shut down
