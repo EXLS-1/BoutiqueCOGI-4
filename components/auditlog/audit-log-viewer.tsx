@@ -8,11 +8,11 @@ import { useState } from "react";
 import { AuditLogFilters } from "./audit-log-filters";
 import { AuditLogTable } from "./audit-log-table";
 import { AuditLogDetails } from "./audit-log-details";
-import { getAuditLogs } from "@/lib/audit/audit.service";
-import type { AuditLogFilter } from "@/lib/audit/auditlog-types";
+import { getAuditLogsForViewer } from "@/server/actions/auditlog-actions";
+import type { AuditLogFilter, AuditLogsPageResult } from "@/lib/audit/auditlog-types";
 
 interface AuditLogViewerProps {
-  initialLogs: Awaited<ReturnType<typeof getAuditLogs>>;
+  initialLogs: AuditLogsPageResult;
 }
 
 export function AuditLogViewer({ initialLogs }: AuditLogViewerProps) {
@@ -24,14 +24,14 @@ export function AuditLogViewer({ initialLogs }: AuditLogViewerProps) {
 
   const handleFilterChange = async (newFilter: AuditLogFilter) => {
     setFilter(newFilter);
-    const result = await getAuditLogs({ filter: newFilter, page: 1 });
+    const result = await getAuditLogsForViewer({ filter: newFilter, page: 1 });
     setLogs(result.logs);
     setPage(result.page);
     setTotalPages(result.totalPages);
   };
 
   const handlePageChange = async (newPage: number) => {
-    const result = await getAuditLogs({ filter, page: newPage });
+    const result = await getAuditLogsForViewer({ filter, page: newPage });
     setLogs(result.logs);
     setPage(result.page);
     setTotalPages(result.totalPages);

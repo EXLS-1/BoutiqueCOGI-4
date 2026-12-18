@@ -7,7 +7,7 @@
 //   - server/service/auditlog-service.ts (lecture/agrégation)
 //   - components/auditlog/audit-log-viewer.tsx (UI atomique)
 //
-// Sécurité : accès réservé aux rôles disposant de la permission `audit:view-logs`.
+// Sécurité : accès réservé aux rôles disposant de la permission `system:audit_read`.
 // SEO : metadata statique + `force-dynamic` pour garantir la fraîcheur des données.
 // ============================================
 
@@ -17,18 +17,14 @@ import { redirect } from "next/navigation";
 import { History, ShieldAlert } from "lucide-react";
 
 // ─── Services & Helpers ────────────────────
-import {
-  getCurrentUserWithRole,
-  hasPermission,
-} from "@/lib/rbac/rbac";
 import { PERMISSIONS } from "@/lib/rbac/rbac-permissions";
+import { resolveAuthContext } from "@/lib/auth/server";
 import { getAuditLogs, getAuditStats } from "@/server/service/auditlog-service";
 import { AUDIT_DEFAULT_LIMIT } from "@/lib/audit/auditlog-constants";
 
 // ─── Composants UI ─────────────────────────
 import { AuditLogViewer } from "@/components/auditlog/audit-log-viewer";
 import { AuditLogStatsCards } from "@/components/auditlog/audit-log-stats-cards";
-import { DashboardShell } from "@/components/dashboard/dashboard-shell";
 
 // ─── Metadata SEO ──────────────────────────
 export const metadata: Metadata = {
@@ -47,22 +43,17 @@ export const revalidate = 0;
 // ─── Page Principale ───────────────────────
 export default async function AuditLogPage() {
   // 1. Vérification de l'authentification
-  const userData = await getCurrentUserWithRole();
-  if (!userData) {
-    redirect("/auth/signin?callbackUrl=/auditlog");
+  const context = await resolveAuthContext();
+  if (!context) {
+    redirect("/auth/signin?callbackUrl=/roles/admin/admin-auditlog");
   }
-
-  const { user } = userData;
-  const role = user.level;
 
   // 2. Vérification de la permission RBAC
-  const canViewLogs = await hasPermission(
-    role as unknown as Parameters<typeof hasPermission>[0],
-    PERMISSIONS["audit:view-logs"].key
-  );
-  if (!canViewLogs) {
+  if (!context.permissions.has(PERMISSIONS["system:audit_read"].code)) {
     return <AccessDeniedFallback />;
   }
+  const { user } = context;
+  const role = user.role;
 
   // 3. Fetch initial des données (logs + stats) en parallèle
   const [initialLogs, initialStats] = await Promise.all([
@@ -76,10 +67,7 @@ export default async function AuditLogPage() {
   ]);
 
   return (
-    <DashboardShell
-      userEmail={user.id}
-      userName={user.id}
-    >
+    <section className="mx-auto max-w-7xl space-y-8 px-4 py-8">
       {/* ─── En-tête ─────────────────────── */}
       <header className="flex items-center justify-between mb-8">
         <div className="flex items-center gap-3">
@@ -117,7 +105,7 @@ export default async function AuditLogPage() {
       >
         <AuditLogViewer initialLogs={initialLogs} />
       </Suspense>
-    </DashboardShell>
+    </section>
   );
 }
 
@@ -134,7 +122,7 @@ function AccessDeniedFallback() {
         <p className="mt-2 text-sm text-red-700">
           Vous ne disposez pas de la permission{" "}
           <code className="rounded bg-red-100 px-1.5 py-0.5 font-mono text-xs">
-            audit:view-logs
+            system:audit_read
           </code>{" "}
           nécessaire pour consulter les journaux d&apos;audit.
         </p>

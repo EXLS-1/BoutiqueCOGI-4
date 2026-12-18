@@ -7,7 +7,7 @@ Mon projet est un e-commerce en Nextjs 16, Tailwindcss v4 et shadcn. J'utilise P
 
 
 - Tailwindcss v4
-- Prisma orm 8.0.0.rc-23
+- Prisma orm 8.0.0.rc-24
 - PostgreSQL Supabase (Base de données)
 - Clerk	(Authentification)
 - Supabase Storage (Stockage des médias)

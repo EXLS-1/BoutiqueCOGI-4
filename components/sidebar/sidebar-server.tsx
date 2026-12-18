@@ -11,7 +11,7 @@ import SidebarClient, {
 type RoleKey = keyof typeof ROLE_LEVELS;
 
 const NAVIGATION_LINKS: readonly SidebarLinkItem[] = [
-  { href: "/profile", label: "Mon Profile", iconKey: "user" },
+  { href: "/profile", label: "Mon profil", iconKey: "user" },
   { href: "/", label: "Favoris", iconKey: "heart" },
   { href: "/", label: "Panier", iconKey: "cart" },
   { href: "/", label: "Commande", iconKey: "bag" },

@@ -13,48 +13,20 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
+import type { AuditLogRecord } from "@/lib/audit/auditlog-types";
 
 interface AuditLogDetailsProps {
-  log: {
-    id: string;
-    userId: string | null;
-    user: { name: string | null; email: string } | null;
-    action: string;
-    entity: string | null;
-    entityType: string | null;
-    entityId: string | null;
-    oldValue: unknown;
-    newValue: unknown;
-    metadata: unknown;
-    severity: string;
-    status: string | null;
-    error: unknown;
-    details: string | null;
-    ipAddress: string | null;
-    userAgent: string | null;
-    browser: string | null;
-    os: string | null;
-    device: string | null;
-    duration: number | null;
-    createdAt: Date;
-  };
+  log: AuditLogRecord;
   onClose: () => void;
 }
 
 export function AuditLogDetails({ log, onClose }: AuditLogDetailsProps) {
-  const errorText =
-    typeof log.error === "string"
-      ? log.error
-      : log.error == null
-        ? null
-        : JSON.stringify(log.error);
-
   return (
     <Dialog open={true} onOpenChange={() => onClose()}>
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto bg-cyan-100 text-cyan-500">
         <DialogTitle className="flex items-center gap-2">
             Détails du Log d&apos;Audit
-            <Badge variant="outline">{log.severity}</Badge>
+            <Badge variant="outline">{log.severity ?? "INFO"}</Badge>
           </DialogTitle>
 
         <div className="space-y-6">
@@ -63,13 +35,13 @@ export function AuditLogDetails({ log, onClose }: AuditLogDetailsProps) {
             <div>
               <label className="text-sm font-medium text-slate-500">Date</label>
               <p className="text-cyan-400">
-                {format(log.createdAt, "dd/MM/yyyy HH:mm:ss", { locale: fr })}
+                {format(new Date(log.createdAt), "dd/MM/yyyy HH:mm:ss", { locale: fr })}
               </p>
             </div>
             <div>
               <label className="text-sm font-medium text-slate-500">Utilisateur</label>
               <p className="text-cyan-400">
-                {log.user?.name || log.user?.email || log.userId || "Système"}
+                {log.userId || log.actorId || "Système"}
               </p>
             </div>
             <div>
@@ -79,7 +51,7 @@ export function AuditLogDetails({ log, onClose }: AuditLogDetailsProps) {
             <div>
               <label className="text-sm font-medium text-slate-500">Entité</label>
               <p className="text-cyan-400">
-                {log.entityType || log.entity || "N/A"}
+                {log.entity || "N/A"}
                 {log.entityId && ` (${log.entityId})`}
               </p>
             </div>
@@ -95,32 +67,28 @@ export function AuditLogDetails({ log, onClose }: AuditLogDetailsProps) {
 
           {/* Détails techniques */}
           <div className="border-t pt-4">
-            <h3 className="text-sm font-semibold text-slate-500 mb-2">Informations Techniques</h3>
-            <div className="grid grid-cols-2 gap-4 text-sm">
+            <h3 className="mb-2 text-sm font-semibold text-slate-500">Informations techniques</h3>
+            <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
               <div>
-                <span className="text-slate-500">IP:</span>{" "}
-                <span className="font-mono">{log.ipAddress || "N/A"}</span>
+                <dt className="text-slate-500">Adresse IP</dt>
+                <dd className="font-mono">{log.ipAddress || "N/A"}</dd>
               </div>
               <div>
-                <span className="text-slate-500">Navigateur:</span>{" "}
-                <span>{log.browser || "N/A"}</span>
+                <dt className="text-slate-500">Niveau de rôle</dt>
+                <dd>{log.roleLevel ?? "N/A"}</dd>
               </div>
-              <div>
-                <span className="text-slate-500">OS:</span>{" "}
-                <span>{log.os || "N/A"}</span>
+              <div className="sm:col-span-2">
+                <dt className="text-slate-500">Navigateur / appareil</dt>
+                <dd className="break-words">{log.userAgent || "N/A"}</dd>
               </div>
-              <div>
-                <span className="text-slate-500">Appareil:</span>{" "}
-                <span>{log.device || "N/A"}</span>
-              </div>
-            </div>
+            </dl>
           </div>
 
           {/* Erreur */}
-          {errorText != null && errorText !== "" && (
+          {log.error && (
             <div className="border-t pt-4">
               <h3 className="text-sm font-semibold text-red-600 mb-2">Erreur</h3>
-              <p className="text-sm text-red-600 bg-red-50 p-3 rounded">{errorText}</p>
+              <p className="text-sm text-red-600 bg-red-50 p-3 rounded">{log.error}</p>
             </div>
           )}
 

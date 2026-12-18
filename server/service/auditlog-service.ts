@@ -6,6 +6,9 @@
 
 import { db } from "@/prisma/db";
 import type {
+  AuditJsonValue as JsonValue,
+  AuditLogRecord,
+  AuditLogsPageResult,
   AuditLogQuery,
   AuditLogFilter,
   AuditLogStats,
@@ -20,7 +23,7 @@ import {
 } from "@/lib/audit/auditlog-constants";
 import { generateUUIDv7, isValidUuidV7 } from "@/lib/utils/uuid";
 import { currentUser } from "@clerk/nextjs/server";
-import { getCurrentUserWithRole } from "@/lib/rbac/rbac";
+import { getCurrentUserWithRole } from "@/lib/rbac/rbac-server";
 
 // ─────────────────────────────────────────────
 // WHITELISTS & TYPES
@@ -43,42 +46,6 @@ const MAX_STATS_DAYS = 3650;
 type ActorType = (typeof VALID_ACTOR_TYPES)[number];
 type OrderByField = (typeof VALID_ORDER_BY)[number];
 type OrderDirection = (typeof VALID_ORDER_DIR)[number];
-
-type JsonValue =
-  | null
-  | boolean
-  | number
-  | string
-  | JsonValue[]
-  | { [key: string]: JsonValue };
-
-export interface AuditLogRecord {
-  id: string;
-  createdAt: Date | string;
-  action: string;
-  entity: string | null;
-  entityId: string | null;
-  userId: string | null;
-  actorId: string;
-  actorType: string;
-  impersonatedBy: string | null;
-  roleLevel: number | null;
-  oldValue: JsonValue;
-  newValue: JsonValue;
-  metadata: JsonValue;
-  ipAddress: string | null;
-  userAgent: string | null;
-  sessionId: string | null;
-  traceId: string | null;
-  reason: string | null;
-  status: string | null;
-  success: boolean | null;
-  error: string | null;
-  errorCode: string | null;
-  details: string | null;
-  severity: string | null;
-  duration: number | null;
-}
 
 export interface AuditCreateInput {
   id: string;
@@ -131,14 +98,6 @@ export interface LogAuditInput {
   duration?: number;
   oldValue?: unknown;
   newValue?: unknown;
-}
-
-export interface AuditLogsPageResult {
-  logs: AuditLogRecord[];
-  total: number;
-  page: number;
-  limit: number;
-  totalPages: number;
 }
 
 interface AuditCollectionAdapter {

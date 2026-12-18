@@ -18,40 +18,14 @@ import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import { ChevronLeft, ChevronRight, Eye } from "lucide-react";
 import { AUDIT_SEVERITY } from "@/lib/audit/auditlog-types";
-
-interface AuditLogEntry {
-  id: string;
-  userId: string | null;
-  user: {
-    name: string | null;
-    email: string;
-  } | null;
-  action: string;
-  entity: string | null;
-  entityType: string | null;
-  entityId: string | null;
-  oldValue: unknown;
-  newValue: unknown;
-  metadata: unknown;
-  severity: string;
-  status: string | null;
-  error: string | null;
-  details: string | null;
-  ipAddress: string | null;
-  userAgent: string | null;
-  browser: string | null;
-  os: string | null;
-  device: string | null;
-  duration: number | null;
-  createdAt: Date;
-}
+import type { AuditLogRecord } from "@/lib/audit/auditlog-types";
 
 interface AuditLogTableProps {
-  logs: AuditLogEntry[];
+  logs: AuditLogRecord[];
   page: number;
   totalPages: number;
   onPageChange: (page: number) => void;
-  onViewDetails?: (log: AuditLogEntry) => void;
+  onViewDetails?: (log: AuditLogRecord) => void;
 }
 
 function getSeverityVariant(severity: string): "default" | "secondary" | "destructive" | "outline" {
@@ -86,7 +60,7 @@ export function AuditLogTable({ logs, page, totalPages, onPageChange, onViewDeta
           <TableBody>
             {logs.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={7} className="text-center py-8 text-cyan-400">
+                <TableCell colSpan={6} className="text-center py-8 text-cyan-400">
                   Aucun journal d&apos;audit trouvé.
                 </TableCell>
               </TableRow>
@@ -94,10 +68,10 @@ export function AuditLogTable({ logs, page, totalPages, onPageChange, onViewDeta
               logs.map((log) => (
                 <TableRow key={log.id} className="hover:bg-cyan-100 transition-colors">
                   <TableCell className="text-cyan-400 text-sm">
-                    {format(log.createdAt, "dd/MM/yyyy HH:mm", { locale: fr })}
+                    {format(new Date(log.createdAt), "dd/MM/yyyy HH:mm", { locale: fr })}
                   </TableCell>
                   <TableCell className="font-medium text-cyan-400">
-                    {log.user?.name || log.user?.email || log.userId || "Système"}
+                    {log.userId || log.actorId || "Système"}
                   </TableCell>
                   <TableCell>
                     <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">
@@ -105,11 +79,11 @@ export function AuditLogTable({ logs, page, totalPages, onPageChange, onViewDeta
                     </Badge>
                   </TableCell>
                   <TableCell className="text-cyan-400">
-                    {log.entityType || log.entity || "N/A"}
+                    {log.entity || "N/A"}
                   </TableCell>
                   <TableCell className="text-cyan-400">
-                    <Badge variant={getSeverityVariant(log.severity)} className="bg-blue-50 text-blue-700 border-blue-200">
-                      {log.severity}
+                    <Badge variant={getSeverityVariant(log.severity ?? "INFO")} className="bg-blue-50 text-blue-700 border-blue-200">
+                      {log.severity ?? "INFO"}
                     </Badge>
                   </TableCell>
 
@@ -118,6 +92,7 @@ export function AuditLogTable({ logs, page, totalPages, onPageChange, onViewDeta
                       <Button
                         variant="ghost"
                         size="sm"
+                        aria-label="Afficher les détails du journal"
                         onClick={() => onViewDetails(log)}
                       >
                         <Eye className="h-4 w-4" />

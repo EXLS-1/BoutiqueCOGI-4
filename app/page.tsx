@@ -18,7 +18,7 @@ export default async function Home() {
       <section className="bg-white py-8 md:py-12">
         <div className="mx-auto max-w-lg px-4">
           <div className="mx-auto w-1/2">
-
+            <MediaShow />
           </div>
         </div>
       </section>
@@ -37,7 +37,7 @@ export default async function Home() {
 
 
       {/* Section Newsletter adaptée au design system */}
-      <section id="newsletter" className="bg-cyan-50 text-cyan-400 border-t border-cyan-200 py-16">
+      <section id="newsletter" className="bg-cyan-50 text-cyan-400 border-t border-cyan-500 py-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-4xl mx-auto text-center">
             <h2 className="text-3xl font-playfair font-bold uppercase mb-6">

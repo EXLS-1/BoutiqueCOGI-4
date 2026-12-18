@@ -1,17 +1,8 @@
 "use client";
 
-import { Menu } from "lucide-react";
-import { useSidebarToggle } from "@/components/sidebar/sidebar-toggle-context";
-import { useUser } from "@clerk/nextjs";
 import Link from "next/link";
 
 export default function Navbar2() {
-  const { isOpen, toggle } = useSidebarToggle();
-  const { user } = useUser();
-
-  // Hide sidebar toggle for GUEST role
-  const isGuest = user?.publicMetadata?.role === "GUEST";
-
   return (
     <nav
       aria-label="Navigation secondaire"
@@ -60,18 +51,6 @@ export default function Navbar2() {
                     </Link>
                   </div>
                 </div>
-        {!isGuest && (
-  <button
-    type="button"
-    onClick={toggle}
-    aria-label={isOpen ? "Fermer le menu" : "Ouvrir le menu"}
-    aria-expanded={isOpen}
-    aria-controls="navigation-sidebar"
-    className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-cyan-800 transition-colors hover:bg-cyan-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-700"
-  >
-    <Menu aria-hidden="true" className="h-5 w-5" />
-  </button>
-)}
       </div>
     </nav>
   );

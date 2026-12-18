@@ -203,6 +203,51 @@ export interface AuditLogFilter {
   search?: string;
 }
 
+/** Données publiques de présentation d'une ligne du journal d'audit. */
+export type AuditJsonValue =
+  | null
+  | boolean
+  | number
+  | string
+  | AuditJsonValue[]
+  | { [key: string]: AuditJsonValue };
+
+export interface AuditLogRecord {
+  id: string;
+  createdAt: Date | string;
+  action: string;
+  entity: string | null;
+  entityId: string | null;
+  userId: string | null;
+  actorId: string;
+  actorType: string;
+  impersonatedBy: string | null;
+  roleLevel: number | null;
+  oldValue: AuditJsonValue;
+  newValue: AuditJsonValue;
+  metadata: AuditJsonValue;
+  ipAddress: string | null;
+  userAgent: string | null;
+  sessionId: string | null;
+  traceId: string | null;
+  reason: string | null;
+  status: string | null;
+  success: boolean | null;
+  error: string | null;
+  errorCode: string | null;
+  details: string | null;
+  severity: string | null;
+  duration: number | null;
+}
+
+export interface AuditLogsPageResult {
+  logs: AuditLogRecord[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
 export interface AuditLogQuery {
   filter?: AuditLogFilter;
   page?: number;

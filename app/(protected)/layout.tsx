@@ -199,6 +199,7 @@ export default async function ProtectedLayout({ children }: ProtectedLayoutProps
   if (!result.ok) {
     switch (result.reason) {
       case "unauthenticated":
+        redirect("/auth/sign-in?callbackUrl=/admin");
       case "db_error":
         redirect("/auth/sign-in?callbackUrl=/admin");
       case "blocked":

@@ -267,6 +267,7 @@ export function MediaShow({
                   aria-roledescription="diapositive"
                   aria-label={`${index + 1} sur ${images.length}`}
                   className="relative h-full w-full flex-none snap-center overflow-hidden bg-muted"
+                  style={{ position: "relative" }}
                 >
                   <Image
                     src={image.src}

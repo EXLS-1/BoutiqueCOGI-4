@@ -1,4 +1,4 @@
-# Welcome to Prisma ORM!
+# Welcome to Prisma ORM
 
 Prisma ORM lets you query your database in simple, easy-to-read TypeScript. Define what your data looks like, and Prisma ORM gives you a fully typed client — with autocomplete for every table, column, and relation.
 
@@ -84,7 +84,7 @@ npx prisma migration status    # Show migration status
 ### Files
 
 | File | Purpose |
-|---|---|
+| --- | --- |
 | [`prisma/contract.prisma`](prisma/contract.prisma) | Your data contract — define your models here |
 | [`prisma.config.ts`](prisma.config.ts) | CLI configuration |
 | [`prisma/db.ts`](prisma/db.ts) | Database client — `import { db } from './prisma/db'` |
