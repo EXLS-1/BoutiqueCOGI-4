@@ -602,13 +602,13 @@ async function persistCriticalEvent(entry: AuditLogEntry): Promise<void> {
   // Dynamic import to avoid circular dependencies and reduce startup time
   const { db } = await import("@/prisma/db");
   
-  await prisma.auditLog.create({
+  await db.auditLog.create({
     data: {
       id: entry.id,
       createdAt: new Date(entry.timestamp),
       userId: entry.actorId || "",
       action: entry.eventType,
-      metadata: entry.metadata as Prisma.InputJsonValue,
+      metadata: entry.metadata,
       ipAddress: entry.ipAddress,
       userAgent: entry.userAgent,
       sessionId: entry.sessionId,

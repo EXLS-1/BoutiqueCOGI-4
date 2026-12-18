@@ -258,7 +258,7 @@ export function MediaShow({
               role="group"
               aria-label="Diapositives"
               tabIndex={0}
-              className="flex aspect-[9/16] snap-x snap-mandatory overflow-x-auto overscroll-x-contain scroll-smooth motion-reduce:scroll-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="relative flex aspect-9/16 snap-x snap-mandatory overflow-x-auto overscroll-x-contain scroll-smooth motion-reduce:scroll-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               {images.map((image, index) => (
                 <div

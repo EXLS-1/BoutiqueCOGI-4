@@ -18,7 +18,7 @@ export default async function Home() {
       <section className="bg-white py-8 md:py-12">
         <div className="mx-auto max-w-lg px-4">
           <div className="mx-auto w-1/2">
-            <MediaShow />
+
           </div>
         </div>
       </section>
@@ -46,7 +46,7 @@ export default async function Home() {
           </div>
         </div>
       </section>
-      
+
     </>
   );
 }

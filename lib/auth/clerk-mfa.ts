@@ -1,3 +1,5 @@
+// lib/auth/clerk-mfa.ts
+
 export function hasClerkSecondFactor(sessionClaims: unknown): boolean {
   if (!sessionClaims || typeof sessionClaims !== "object") return false;
 

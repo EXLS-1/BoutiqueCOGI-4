@@ -1,3 +1,5 @@
+// app/layout.tsx
+
 import { Metadata } from "next";
 import { ClerkProvider } from "@clerk/nextjs";
 import "@/app/globals.css";
@@ -5,7 +7,7 @@ import React, { Suspense } from "react";
 import Navbar from "@/components/navbar/navbar";
 import Navbar2 from "@/components/navbar/navbar2";
 import { SidebarToggleProvider } from "@/components/sidebar/sidebar-toggle-context";
-import Sidebar from "@/components/sidebar/sidebar";
+import Sidebar from "@/components/sidebar/sidebar-server";
 import { Footer } from "@/components/footer/footer";
 import { AdminStepUpProvider } from "@/components/admin/admin-shared/admin-step-up-provider";
 

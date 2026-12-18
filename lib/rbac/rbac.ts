@@ -10,6 +10,7 @@
  *   → 5 TEAM_LEADER → 6 AGENT → 7 USER → 8 GUEST
  */
 
+import "server-only";
 import { currentUser } from "@clerk/nextjs/server";
 
 // ─────────────────────────────────────────────────────────────
