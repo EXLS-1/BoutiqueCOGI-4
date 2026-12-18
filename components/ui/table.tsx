@@ -1,178 +1,115 @@
-import * as React from "react";
-import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
-import { cn } from "@/components/ui/cn";
+"use client"
 
-export interface TableRegionProps extends React.HTMLAttributes<HTMLDivElement> {
-  labelledBy?: string;
-}
+import * as React from "react"
+import { cn } from "cn"
 
-/**
- * Conteneur accessible pour tableaux scrollables (focus clavier + sticky headers).
- */
-export function TableRegion({
-  className,
-  labelledBy,
-  children,
-  ...props
-}: TableRegionProps) {
+function Table({ className, ...props }: React.ComponentProps<"table">) {
   return (
     <div
-      tabIndex={0}
-      role="region"
-      aria-labelledby={labelledBy}
+      data-slot="table-container"
+      className="relative w-full overflow-x-auto"
+    >
+      <table
+        data-slot="table"
+        className={cn("w-full caption-bottom text-sm", className)}
+        {...props}
+      />
+    </div>
+  )
+}
+
+function TableHeader({ className, ...props }: React.ComponentProps<"thead">) {
+  return (
+    <thead
+      data-slot="table-header"
+      className={cn("[&_tr]:border-b", className)}
+      {...props}
+    />
+  )
+}
+
+function TableBody({ className, ...props }: React.ComponentProps<"tbody">) {
+  return (
+    <tbody
+      data-slot="table-body"
+      className={cn("[&_tr:last-child]:border-0", className)}
+      {...props}
+    />
+  )
+}
+
+function TableFooter({ className, ...props }: React.ComponentProps<"tfoot">) {
+  return (
+    <tfoot
+      data-slot="table-footer"
       className={cn(
-        "w-full overflow-x-auto rounded-lg border border-border bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-        className,
+        "border-t bg-muted/50 font-medium [&>tr]:last:border-b-0",
+        className
       )}
       {...props}
-    >
-      {children}
-    </div>
-  );
+    />
+  )
 }
 
-export const Table = React.forwardRef<
-  HTMLTableElement,
-  React.TableHTMLAttributes<HTMLTableElement>
->(({ className, ...props }, ref) => (
-  <table
-    ref={ref}
-    className={cn("w-full border-separate border-spacing-0 text-left text-sm", className)}
-    {...props}
-  />
-));
-Table.displayName = "Table";
-
-export const TableCaption = React.forwardRef<
-  HTMLTableCaptionElement,
-  React.HTMLAttributes<HTMLTableCaptionElement>
->(({ className, ...props }, ref) => (
-  <caption
-    ref={ref}
-    className={cn("sr-only", className)}
-    {...props}
-  />
-));
-TableCaption.displayName = "TableCaption";
-
-export const TableHeader = React.forwardRef<
-  HTMLTableSectionElement,
-  React.HTMLAttributes<HTMLTableSectionElement>
->(({ className, ...props }, ref) => (
-  <thead
-    ref={ref}
-    className={cn(
-      "sticky top-0 z-10 bg-muted/95 text-xs font-medium uppercase tracking-wide text-muted-foreground backdrop-blur-xs",
-      className,
-    )}
-    {...props}
-  />
-));
-TableHeader.displayName = "TableHeader";
-
-export const TableBody = React.forwardRef<
-  HTMLTableSectionElement,
-  React.HTMLAttributes<HTMLTableSectionElement>
->(({ className, ...props }, ref) => (
-  <tbody ref={ref} className={cn("divide-y divide-border", className)} {...props} />
-));
-TableBody.displayName = "TableBody";
-
-export const TableRow = React.forwardRef<
-  HTMLTableRowElement,
-  React.HTMLAttributes<HTMLTableRowElement>
->(({ className, ...props }, ref) => (
-  <tr
-    ref={ref}
-    className={cn(
-      "transition-colors hover:bg-muted/40",
-      className,
-    )}
-    {...props}
-  />
-));
-TableRow.displayName = "TableRow";
-
-export const TableHead = React.forwardRef<
-  HTMLTableCellElement,
-  React.ThHTMLAttributes<HTMLTableCellElement>
->(({ className, scope = "col", ...props }, ref) => (
-  <th
-    ref={ref}
-    scope={scope}
-    className={cn(
-      "border-b border-border px-3 py-2.5 text-left text-xs font-medium whitespace-nowrap text-muted-foreground",
-      className,
-    )}
-    {...props}
-  />
-));
-TableHead.displayName = "TableHead";
-
-export type SortDirection = "ascending" | "descending";
-
-export interface SortableTableHeadProps
-  extends React.ThHTMLAttributes<HTMLTableCellElement> {
-  label: string;
-  active: boolean;
-  direction?: SortDirection;
-  onSort: () => void;
+function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
+  return (
+    <tr
+      data-slot="table-row"
+      className={cn(
+        "border-b transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted",
+        className
+      )}
+      {...props}
+    />
+  )
 }
 
-/**
- * En-tête de colonne triable conforme : <button type="button"> dans <th>,
- * aria-sort placé sur le <th> uniquement.
- */
-export function SortableTableHead({
-  label,
-  active,
-  direction,
-  onSort,
-  className,
-  ...props
-}: SortableTableHeadProps) {
-  const descriptionId = React.useId();
-
+function TableHead({ className, ...props }: React.ComponentProps<"th">) {
   return (
     <th
-      scope="col"
-      aria-sort={active ? direction : undefined}
+      data-slot="table-head"
       className={cn(
-        "border-b border-border p-0 text-left text-xs font-medium whitespace-nowrap text-muted-foreground",
-        className,
+        "h-10 px-2 text-left align-middle font-medium whitespace-nowrap text-foreground [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]",
+        className
       )}
       {...props}
-    >
-      <button
-        type="button"
-        onClick={onSort}
-        aria-describedby={descriptionId}
-        className="flex min-h-9 w-full items-center gap-1.5 px-3 py-2 text-left text-xs font-medium uppercase tracking-wide text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-      >
-        <span>{label}</span>
-        <span id={descriptionId} className="sr-only">Triable</span>
-        {active ? (
-          direction === "ascending" ? (
-            <ArrowUp className="h-3.5 w-3.5 shrink-0 text-foreground" aria-hidden="true" />
-          ) : (
-            <ArrowDown className="h-3.5 w-3.5 shrink-0 text-foreground" aria-hidden="true" />
-          )
-        ) : (
-          <ArrowUpDown className="h-3.5 w-3.5 shrink-0 opacity-40" aria-hidden="true" />
-        )}
-      </button>
-    </th>
-  );
+    />
+  )
 }
 
-export const TableCell = React.forwardRef<
-  HTMLTableCellElement,
-  React.TdHTMLAttributes<HTMLTableCellElement>
->(({ className, ...props }, ref) => (
-  <td
-    ref={ref}
-    className={cn("border-b border-border/60 px-3 py-2.5 align-middle text-sm", className)}
-    {...props}
-  />
-));
-TableCell.displayName = "TableCell";
+function TableCell({ className, ...props }: React.ComponentProps<"td">) {
+  return (
+    <td
+      data-slot="table-cell"
+      className={cn(
+        "p-2 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]",
+        className
+      )}
+      {...props}
+    />
+  )
+}
+
+function TableCaption({
+  className,
+  ...props
+}: React.ComponentProps<"caption">) {
+  return (
+    <caption
+      data-slot="table-caption"
+      className={cn("mt-4 text-sm text-muted-foreground", className)}
+      {...props}
+    />
+  )
+}
+
+export {
+  Table,
+  TableHeader,
+  TableBody,
+  TableFooter,
+  TableHead,
+  TableRow,
+  TableCell,
+  TableCaption,
+}

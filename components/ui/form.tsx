@@ -1,213 +1,167 @@
-"use client";
+"use client"
 
-import * as React from "react";
-import * as LabelPrimitive from "@radix-ui/react-label";
-import { Slot } from "@radix-ui/react-slot";
-import { cn } from "@/components/ui/cn";
+import * as React from "react"
+import { cn } from "cn"
+import type { Label as LabelPrimitive } from "radix-ui"
+import { Slot } from "radix-ui"
+import {
+  Controller,
+  FormProvider,
+  useFormContext,
+  useFormState,
+  type ControllerProps,
+  type FieldPath,
+  type FieldValues,
+} from "react-hook-form"
 
-/* ------------------------------------------------------------------ */
-/*  FormLabel — accessible label primitif (Radix Label)               */
-/* ------------------------------------------------------------------ */
+import { Label } from "@/components/ui/label"
 
-type FormLabelProps = React.ComponentPropsWithoutRef<
-  typeof LabelPrimitive.Root
->;
+const Form = FormProvider
 
-const FormLabel = React.forwardRef<HTMLLabelElement, FormLabelProps>(
-  ({ className, ...props }, ref) => (
-    <LabelPrimitive.Root
-      ref={ref}
-      className={cn(
-        "text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70",
-        className
-      )}
-      {...props}
-    />
-  ),
-);
-FormLabel.displayName = LabelPrimitive.Root.displayName;
+type FormFieldContextValue<
+  TFieldValues extends FieldValues = FieldValues,
+  TName extends FieldPath<TFieldValues> = FieldPath<TFieldValues>,
+> = {
+  name: TName
+}
 
-/* ------------------------------------------------------------------ */
-/*  FormInput — champ de saisie                                       */
-/* ------------------------------------------------------------------ */
+const FormFieldContext = React.createContext<FormFieldContextValue>(
+  {} as FormFieldContextValue
+)
 
-type FormInputProps = React.ComponentPropsWithoutRef<"input">;
+const FormField = <
+  TFieldValues extends FieldValues = FieldValues,
+  TName extends FieldPath<TFieldValues> = FieldPath<TFieldValues>,
+>({
+  ...props
+}: ControllerProps<TFieldValues, TName>) => {
+  return (
+    <FormFieldContext.Provider value={{ name: props.name }}>
+      <Controller {...props} />
+    </FormFieldContext.Provider>
+  )
+}
 
-const FormInput = React.forwardRef<HTMLInputElement, FormInputProps>(
-  ({ className, type, ...props }, ref) => {
-    return (
-      <input
-        type={type}
-        ref={ref}
-        className={cn(
-          "flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50",
-          className
-        )}
-        {...props}
-      />
-    );
-  },
-);
-FormInput.displayName = "FormInput";
+const useFormField = () => {
+  const fieldContext = React.useContext(FormFieldContext)
+  const itemContext = React.useContext(FormItemContext)
+  const { getFieldState } = useFormContext()
+  const formState = useFormState({ name: fieldContext.name })
+  const fieldState = getFieldState(fieldContext.name, formState)
 
-/* ------------------------------------------------------------------ */
-/*  FormMessage — message d'erreur                                    */
-/* ------------------------------------------------------------------ */
+  if (!fieldContext) {
+    throw new Error("useFormField should be used within <FormField>")
+  }
 
-type FormMessageProps = React.ComponentPropsWithoutRef<"div">;
-
-const FormMessage = React.forwardRef<HTMLDivElement, FormMessageProps>(
-  ({ className, ...props }, ref) => (
-    <div
-      ref={ref}
-      className={cn("text-xs font-medium text-destructive", className)}
-      {...props}
-    />
-  ),
-);
-FormMessage.displayName = "FormMessage";
-
-/* ------------------------------------------------------------------ */
-/*  FormField — conteneur de champ (label + contrôle + message)       */
-/* ------------------------------------------------------------------ */
-
-
-/* ------------------------------------------------------------------ */
-/*  useForm — hook de formulaire avec validation Zod                  */
-/* ------------------------------------------------------------------ */
-
-export type UseFormReturn<T> = {
-  values: T;
-  errors: Partial<Record<keyof T, string>>;
-  isSubmitting: boolean;
-  submitError: string | null;
-  setValue: (key: keyof T, value: unknown) => void;
-  handleSubmit: (
-    handler: (values: T) => void | Promise<void>,
-  ) => (e: React.FormEvent<HTMLFormElement>) => Promise<void>;
-  register: (key: keyof T) => {
-    name: string;
-    value: unknown;
-    onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
-    onBlur: () => void;
-  };
-};
-
-export function useForm<T extends Record<string, unknown>>({
-  schema,
-  defaultValues,
-  onSubmit,
-}: {
-  schema: {
-    safeParse: (data: unknown) => {
-      success: boolean;
-      error?: { issues: { path: (string | number)[]; message: string }[] };
-      data?: T;
-    };
-  };
-  defaultValues: T;
-  onSubmit: (values: T) => void | Promise<void>;
-}): UseFormReturn<T> {
-  const [values, setValues] = React.useState<T>(defaultValues);
-  const [errors, setErrors] = React.useState<
-    Partial<Record<keyof T, string>>
-  >({});
-  const [isSubmitting, setIsSubmitting] = React.useState(false);
-  const [submitError, setSubmitError] = React.useState<string | null>(null);
-
-  const setValue = (key: keyof T, value: unknown) => {
-    setValues((prev) => ({ ...prev, [key]: value } as T));
-    if (errors[key] !== undefined) {
-      setErrors((prev) => {
-        const next = { ...prev };
-        delete next[key];
-        return next;
-      });
-    }
-  };
-
-  const handleSubmit =
-    (handler: (values: T) => void | Promise<void>) =>
-    async (e: React.FormEvent<HTMLFormElement>) => {
-      e.preventDefault();
-      setSubmitError(null);
-      setIsSubmitting(true);
-      const result = schema.safeParse(values);
-      if (!result.success) {
-        const fieldErrors: Record<string, string> = {};
-        for (const issue of (result.error?.issues ?? [])) {
-          const path = issue.path[0];
-          if (path !== undefined) {
-            fieldErrors[String(path)] = issue.message;
-          }
-        }
-        setErrors(fieldErrors as Partial<Record<keyof T, string>>);
-        setIsSubmitting(false);
-        return;
-      }
-      try {
-        await handler(result.data as T);
-      } catch (err: unknown) {
-        const message = err instanceof Error ? err.message : "Une erreur est survenue.";
-        setSubmitError(message);
-      } finally {
-        setIsSubmitting(false);
-      }
-    };
-
-  const register = (key: keyof T) => ({
-    name: String(key),
-    value: values[key] as string,
-    onChange: (e: React.ChangeEvent<HTMLInputElement>) =>
-      setValue(key, e.target.value),
-    onBlur: () => {},
-  });
+  const { id } = itemContext
 
   return {
-    values,
-    errors,
-    isSubmitting,
-    submitError,
-    setValue,
-    handleSubmit,
-    register,
-  };
+    id,
+    name: fieldContext.name,
+    formItemId: `${id}-form-item`,
+    formDescriptionId: `${id}-form-item-description`,
+    formMessageId: `${id}-form-item-message`,
+    ...fieldState,
+  }
 }
 
-/* ------------------------------------------------------------------ */
-/*  Form — élément <form>                                             */
-/* ------------------------------------------------------------------ */
+type FormItemContextValue = {
+  id: string
+}
 
-type FormProps = React.ComponentPropsWithoutRef<"form">;
+const FormItemContext = React.createContext<FormItemContextValue>(
+  {} as FormItemContextValue
+)
 
-const Form = React.forwardRef<HTMLFormElement, FormProps>(
-  ({ className, ...props }, ref) => (
-    <form ref={ref} className={cn(className)} {...props} />
-  ),
-);
-Form.displayName = "Form";
+function FormItem({ className, ...props }: React.ComponentProps<"div">) {
+  const id = React.useId()
 
-export { Form, FormField, FormLabel, FormInput, FormMessage };
-
-type FormFieldProps = {
-  name: string;
-  label?: string;
-  error?: string | null;
-  children: React.ReactNode;
-};
-
-function FormField({
-  name,
-  label,
-  error,
-  children,
-}: FormFieldProps) {
   return (
-    <div className="space-y-2">
-      {label && <FormLabel htmlFor={name}>{label}</FormLabel>}
-      {React.cloneElement(children as React.ReactElement, { id: name, name } as Record<string, unknown>)}
-      {error && <FormMessage>{error}</FormMessage>}
-    </div>
-  );
+    <FormItemContext.Provider value={{ id }}>
+      <div
+        data-slot="form-item"
+        className={cn("grid gap-2", className)}
+        {...props}
+      />
+    </FormItemContext.Provider>
+  )
 }
 
+function FormLabel({
+  className,
+  ...props
+}: React.ComponentProps<typeof LabelPrimitive.Root>) {
+  const { error, formItemId } = useFormField()
+
+  return (
+    <Label
+      data-slot="form-label"
+      data-error={!!error}
+      className={cn("data-[error=true]:text-destructive", className)}
+      htmlFor={formItemId}
+      {...props}
+    />
+  )
+}
+
+function FormControl({ ...props }: React.ComponentProps<typeof Slot.Root>) {
+  const { error, formItemId, formDescriptionId, formMessageId } = useFormField()
+
+  return (
+    <Slot.Root
+      data-slot="form-control"
+      id={formItemId}
+      aria-describedby={
+        !error
+          ? `${formDescriptionId}`
+          : `${formDescriptionId} ${formMessageId}`
+      }
+      aria-invalid={!!error}
+      {...props}
+    />
+  )
+}
+
+function FormDescription({ className, ...props }: React.ComponentProps<"p">) {
+  const { formDescriptionId } = useFormField()
+
+  return (
+    <p
+      data-slot="form-description"
+      id={formDescriptionId}
+      className={cn("text-sm text-muted-foreground", className)}
+      {...props}
+    />
+  )
+}
+
+function FormMessage({ className, ...props }: React.ComponentProps<"p">) {
+  const { error, formMessageId } = useFormField()
+  const body = error ? String(error?.message ?? "") : props.children
+
+  if (!body) {
+    return null
+  }
+
+  return (
+    <p
+      data-slot="form-message"
+      id={formMessageId}
+      className={cn("text-sm text-destructive", className)}
+      {...props}
+    >
+      {body}
+    </p>
+  )
+}
+
+export {
+  useFormField,
+  Form,
+  FormItem,
+  FormLabel,
+  FormControl,
+  FormDescription,
+  FormMessage,
+  FormField,
+}

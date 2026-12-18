@@ -1,181 +1,90 @@
-"use client";
+"use client"
 
-import * as React from "react";
-import { cn } from "@/components/ui/cn";
+import * as React from "react"
+import { cva, type VariantProps } from "class-variance-authority"
+import { cn } from "cn"
+import { Tabs as TabsPrimitive } from "radix-ui"
 
-interface TabsContextValue {
-  value: string;
-  onValueChange: (value: string) => void;
-  baseId: string;
-}
-
-const TabsContext = React.createContext<TabsContextValue | null>(null);
-
-function useTabsContext(): TabsContextValue {
-  const ctx = React.useContext(TabsContext);
-  if (!ctx) {
-    throw new Error("Tabs components must be used inside <Tabs>.");
-  }
-  return ctx;
-}
-
-export interface TabsProps extends React.HTMLAttributes<HTMLDivElement> {
-  value?: string;
-  defaultValue?: string;
-  onValueChange?: (value: string) => void;
-}
-
-export function Tabs({
-  value: controlledValue,
-  defaultValue = "",
-  onValueChange,
+function Tabs({
   className,
-  children,
+  orientation = "horizontal",
   ...props
-}: TabsProps) {
-  const [uncontrolled, setUncontrolled] = React.useState(defaultValue);
-  const baseId = React.useId();
-  const value = controlledValue ?? uncontrolled;
+}: React.ComponentProps<typeof TabsPrimitive.Root>) {
+  return (
+    <TabsPrimitive.Root
+      data-slot="tabs"
+      data-orientation={orientation}
+      orientation={orientation}
+      className={cn(
+        "group/tabs flex gap-2 data-[orientation=horizontal]:flex-col",
+        className
+      )}
+      {...props}
+    />
+  )
+}
 
-  const handleChange = React.useCallback(
-    (next: string) => {
-      if (controlledValue === undefined) {
-        setUncontrolled(next);
-      }
-      onValueChange?.(next);
+const tabsListVariants = cva(
+  "group/tabs-list inline-flex w-fit items-center justify-center rounded-lg p-[3px] text-muted-foreground group-data-[orientation=horizontal]/tabs:h-9 group-data-[orientation=vertical]/tabs:h-fit group-data-[orientation=vertical]/tabs:flex-col data-[variant=line]:rounded-none",
+  {
+    variants: {
+      variant: {
+        default: "bg-muted",
+        line: "gap-1 bg-transparent",
+      },
     },
-    [controlledValue, onValueChange],
-  );
+    defaultVariants: {
+      variant: "default",
+    },
+  }
+)
 
+function TabsList({
+  className,
+  variant = "default",
+  ...props
+}: React.ComponentProps<typeof TabsPrimitive.List> &
+  VariantProps<typeof tabsListVariants>) {
   return (
-    <TabsContext.Provider value={{ value, onValueChange: handleChange, baseId }}>
-      <div className={cn("w-full", className)} {...props}>
-        {children}
-      </div>
-    </TabsContext.Provider>
-  );
+    <TabsPrimitive.List
+      data-slot="tabs-list"
+      data-variant={variant}
+      className={cn(tabsListVariants({ variant }), className)}
+      {...props}
+    />
+  )
 }
 
-export interface TabsListProps extends React.HTMLAttributes<HTMLDivElement> {
-  label: string;
-}
-
-export function TabsList({ label, className, children, ...props }: TabsListProps) {
-  const listRef = React.useRef<HTMLDivElement | null>(null);
-
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    const list = listRef.current;
-    if (!list) return;
-    const tabs = Array.from(
-      list.querySelectorAll<HTMLButtonElement>('[role="tab"]:not(:disabled)'),
-    );
-    if (tabs.length === 0) return;
-
-    const currentIndex = tabs.indexOf(document.activeElement as HTMLButtonElement);
-    if (currentIndex === -1) return;
-
-    let nextIndex = -1;
-    if (e.key === "ArrowRight") nextIndex = (currentIndex + 1) % tabs.length;
-    else if (e.key === "ArrowLeft")
-      nextIndex = (currentIndex - 1 + tabs.length) % tabs.length;
-    else if (e.key === "Home") nextIndex = 0;
-    else if (e.key === "End") nextIndex = tabs.length - 1;
-
-    if (nextIndex !== -1) {
-      e.preventDefault();
-      tabs[nextIndex]?.focus();
-      tabs[nextIndex]?.click();
-    }
-  };
-
+function TabsTrigger({
+  className,
+  ...props
+}: React.ComponentProps<typeof TabsPrimitive.Trigger>) {
   return (
-    <div
-      ref={listRef}
-      role="tablist"
-      aria-label={label}
-      onKeyDown={handleKeyDown}
+    <TabsPrimitive.Trigger
+      data-slot="tabs-trigger"
       className={cn(
-        "flex flex-nowrap items-center gap-1 overflow-x-auto border-b border-border",
-        className,
+        "relative inline-flex h-[calc(100%-1px)] flex-1 items-center justify-center gap-1.5 rounded-md border border-transparent px-2 py-1 text-sm font-medium whitespace-nowrap text-foreground/60 transition-all group-data-[orientation=vertical]/tabs:w-full group-data-[orientation=vertical]/tabs:justify-start hover:text-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-1 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50 group-data-[variant=default]/tabs-list:data-[state=active]:shadow-sm group-data-[variant=line]/tabs-list:data-[state=active]:shadow-none dark:text-muted-foreground dark:hover:text-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        "group-data-[variant=line]/tabs-list:bg-transparent group-data-[variant=line]/tabs-list:data-[state=active]:bg-transparent dark:group-data-[variant=line]/tabs-list:data-[state=active]:border-transparent dark:group-data-[variant=line]/tabs-list:data-[state=active]:bg-transparent",
+        "data-[state=active]:bg-background data-[state=active]:text-foreground dark:data-[state=active]:border-input dark:data-[state=active]:bg-input/30 dark:data-[state=active]:text-foreground",
+        "after:absolute after:bg-foreground after:opacity-0 after:transition-opacity group-data-[orientation=horizontal]/tabs:after:inset-x-0 group-data-[orientation=horizontal]/tabs:after:bottom-[-5px] group-data-[orientation=horizontal]/tabs:after:h-0.5 group-data-[orientation=vertical]/tabs:after:inset-y-0 group-data-[orientation=vertical]/tabs:after:-right-1 group-data-[orientation=vertical]/tabs:after:w-0.5 group-data-[variant=line]/tabs-list:data-[state=active]:after:opacity-100",
+        className
       )}
       {...props}
-    >
-      {children}
-    </div>
-  );
+    />
+  )
 }
 
-export interface TabsTriggerProps
-  extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  value: string;
-}
-
-export function TabsTrigger({
-  value,
+function TabsContent({
   className,
-  children,
   ...props
-}: TabsTriggerProps) {
-  const ctx = useTabsContext();
-  const isSelected = ctx.value === value;
-  const tabId = `${ctx.baseId}-tab-${value}`;
-  const btnRef = React.useRef<HTMLButtonElement | null>(null);
-
-  React.useEffect(() => {
-    if (isSelected) {
-      btnRef.current?.scrollIntoView({
-        block: "nearest",
-        inline: "nearest",
-      });
-    }
-  }, [isSelected]);
-
+}: React.ComponentProps<typeof TabsPrimitive.Content>) {
   return (
-    <button
-      ref={btnRef}
-      id={tabId}
-      type="button"
-      role="tab"
-      aria-selected={isSelected}
-      tabIndex={isSelected ? 0 : -1}
-      onClick={() => ctx.onValueChange(value)}
-      className={cn(
-        "shrink-0 cursor-pointer px-4 py-2.5 text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50",
-        isSelected
-          ? "text-foreground"
-          : "text-muted-foreground hover:text-foreground",
-        className,
-      )}
+    <TabsPrimitive.Content
+      data-slot="tabs-content"
+      className={cn("flex-1 outline-none", className)}
       {...props}
-    >
-      {children}
-    </button>
-  );
+    />
+  )
 }
 
-export interface TabsContentProps extends React.HTMLAttributes<HTMLDivElement> {
-  value: string;
-}
-
-export function TabsContent({
-  value,
-  className,
-  children,
-  ...props
-}: TabsContentProps) {
-  const ctx = useTabsContext();
-  const isSelected = ctx.value === value;
-  const tabId = `${ctx.baseId}-tab-${value}`;
-
-  return (
-    <div
-      role="tabpanel"
-      aria-labelledby={tabId}
-      hidden={!isSelected}
-      className={cn("pt-6", className)}
-      {...props}
-    >
-      {isSelected ? <div className="space-y-4">{children}</div> : null}
-    </div>
-  );
-}
+export { Tabs, TabsList, TabsTrigger, TabsContent, tabsListVariants }
