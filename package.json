@@ -1,6 +1,6 @@
 {
   "name": "BOUTIQUE_COGI",
-  "version": "0.1.31",
+  "version": "0.1.32",
   "private": true,
   "packageManager": "npm@10.9.3",
   "type": "module",
@@ -55,7 +55,7 @@
   },
   "devDependencies": {
     "@prisma/dev": "0.25.2",
-    "@tailwindcss/turbopack": "4.3.3",
+    "@tailwindcss/turbopack": "4.3.5",
     "@types/node": "^26.6.5",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
@@ -63,7 +63,7 @@
     "eslint-config-next": "16.4.6",
     "prisma": "8.0.0-rc.24",
     "tailwind-merge": "latest",
-    "tailwindcss": "4.3.3",
+    "tailwindcss": "4.3.5",
     "tsx": "^4.23.15",
     "typescript": "^6.0.3"
   },
@@ -76,7 +76,12 @@
     "@vitejs/devtools": "0.7.6",
     "eslint": "^9.15.0",
     "@prisma/orm-toolchain": "8.0.0-rc.24",
-    "prisma": "8.0.0-rc.24"
+    "prisma": "8.0.0-rc.24",
+    "hono": "^4.13.27",
+    "@hono/node-server": "^2.1.13",
+    "lodash": "^4.18.1",
+    "valibot": "^1.6.0",
+    "tar": "^8.1.10"
   },
   "allowScripts": {
     "esbuild@0.28.2": true,

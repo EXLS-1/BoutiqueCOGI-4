@@ -4,7 +4,7 @@ import { Metadata } from "next";
 import { ClerkProvider } from "@clerk/nextjs";
 import "@/app/globals.css";
 import React, { Suspense } from "react";
-import Navbar from "@/components/navbar/navbar";
+import Navbar, { NavbarSkeleton } from "@/components/navbar/navbar";
 import Navbar2 from "@/components/navbar/navbar2";
 import { SidebarToggleProvider } from "@/components/sidebar/sidebar-toggle-context";
 import Sidebar from "@/components/sidebar/sidebar-server";
@@ -26,7 +26,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <AdminStepUpProvider>
             <SidebarToggleProvider>
               <div className="group/navigation sticky top-0 z-50">
-                <Suspense>
+                <Suspense fallback={<NavbarSkeleton />}>
                   <Navbar />
                   <Navbar2 />
                 </Suspense>
