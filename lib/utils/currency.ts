@@ -5,6 +5,17 @@ import type { Models } from "@/prisma/contract";
 export type CurrencyCode = Models.public_Product["currency"];
 export const CURRENCY_CODES = ["USD", "CDF"] as const satisfies readonly CurrencyCode[];
 
+export function convertCurrency(
+  amount: number,
+  from: CurrencyCode,
+  to: CurrencyCode,
+  usdToCdfRate: number,
+): number {
+  if (from === to) return amount;
+  if (!Number.isFinite(usdToCdfRate) || usdToCdfRate <= 0) return amount;
+  return from === "USD" ? amount * usdToCdfRate : amount / usdToCdfRate;
+}
+
 const DEFAULT_DECIMALS: Record<CurrencyCode, number> = {
   USD: 2,
   CDF: 0,

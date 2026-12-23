@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { CurrencySelect } from "@/components/currency/currency-select";
 
 export default function Navbar2() {
   return (
@@ -31,14 +32,6 @@ export default function Navbar2() {
                       href="/"
                       className="hover:text-red-500 hover:text-underlined transition-colors"
                     >
-                      Devise
-                    </Link>
-                  </div>
-                  <div className="hidden md:flex items-center gap-6 text-sm font-medium text-cyan-400">
-                    <Link
-                      href="/"
-                      className="hover:text-red-500 hover:text-underlined transition-colors"
-                    >
                       Favori
                     </Link>
                   </div>
@@ -51,6 +44,9 @@ export default function Navbar2() {
                     </Link>
                   </div>
                 </div>
+        <div className="ml-auto flex items-center pr-1">
+          <CurrencySelect />
+        </div>
       </div>
     </nav>
   );

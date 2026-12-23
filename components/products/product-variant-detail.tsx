@@ -2,19 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import type { PublicProductVariantDetail } from "@/lib/products/types";
-import type { CurrencyCode } from "@/lib/utils/currency";
-
-function formatPrice(price: number | null, currency: CurrencyCode): string {
-  if (price === null) return "Prix sur demande";
-  try {
-    return new Intl.NumberFormat("fr-CD", {
-      style: "currency",
-      currency,
-    }).format(price);
-  } catch {
-    return `${price.toLocaleString("fr-CD")} ${currency}`;
-  }
-}
+import { ProductPrice } from "@/components/currency/product-price";
 
 export function ProductVariantDetail({
   detail,
@@ -77,7 +65,7 @@ export function ProductVariantDetail({
           <p className="text-2xl font-semibold">
             {product.price === null && product.priceOptions.length > 0
               ? "Prix selon la région"
-              : formatPrice(product.price, product.currency)}
+              : <ProductPrice amount={product.price} sourceCurrency={product.currency} />}
           </p>
           {product.priceOptions.some(
             (price) => price.country !== null || price.region !== null,
@@ -90,7 +78,7 @@ export function ProductVariantDetail({
                 .map((price) => (
                   <li key={`${price.currency}:${price.country}:${price.region}`}>
                     {[price.country, price.region].filter(Boolean).join(" / ")}:{" "}
-                    {formatPrice(price.amount, price.currency)}
+                    <ProductPrice amount={price.amount} sourceCurrency={price.currency} />
                   </li>
                 ))}
             </ul>

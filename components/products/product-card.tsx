@@ -4,19 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import type { PublicProduct } from "@/lib/products/types";
-import type { CurrencyCode } from "@/lib/utils/currency";
-
-function formatPrice(price: number | null, currency: CurrencyCode): string {
-  if (price === null) return "Prix sur demande";
-  try {
-    return new Intl.NumberFormat("fr-CD", {
-      style: "currency",
-      currency,
-    }).format(price);
-  } catch {
-    return `${price.toLocaleString("fr-CD")} ${currency}`;
-  }
-}
+import { ProductPrice } from "@/components/currency/product-price";
 
 export function ProductCard({ product }: { product: PublicProduct }) {
   const firstVariant = product.variants[0];
@@ -65,7 +53,7 @@ export function ProductCard({ product }: { product: PublicProduct }) {
             <p className="font-semibold">
               {product.price === null && product.priceOptions.length > 0
                 ? "Prix selon la région"
-                : formatPrice(product.price, product.currency)}
+                : <ProductPrice amount={product.price} sourceCurrency={product.currency} />}
             </p>
             <span className="text-sm text-muted-foreground">
               {product.variants.length} variante

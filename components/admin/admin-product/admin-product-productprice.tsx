@@ -1,3 +1,5 @@
+// components/admin/admin-product/admin-product-productprice.tsx
+
 import { db } from "@/prisma/db";
 import { CURRENCY_CODES } from "@/lib/utils/currency";
 

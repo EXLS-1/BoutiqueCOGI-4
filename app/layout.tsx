@@ -10,6 +10,8 @@ import { SidebarToggleProvider } from "@/components/sidebar/sidebar-toggle-conte
 import Sidebar from "@/components/sidebar/sidebar-server";
 import { Footer } from "@/components/footer/footer";
 import { AdminStepUpProvider } from "@/components/admin/admin-shared/admin-step-up-provider";
+import { CurrencyProvider } from "@/components/currency/currency-provider";
+import { db } from "@/prisma/db";
 
 export const metadata: Metadata = {
   metadataBase: new URL('http://localhost:3000'),
@@ -18,11 +20,15 @@ export const metadata: Metadata = {
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const appConfig = await db.orm.public.AppConfig.first();
+  const configuredRate = appConfig ? Number(appConfig.usdToCdfRate) : NaN;
+  const usdToCdfRate = Number.isFinite(configuredRate) && configuredRate > 0 ? configuredRate : null;
 
   return (
     <ClerkProvider>
       <html lang="fr" data-scroll-behavior="smooth" suppressHydrationWarning>
         <body className="font-sans">
+          <CurrencyProvider usdToCdfRate={usdToCdfRate}>
           <AdminStepUpProvider>
             <SidebarToggleProvider>
               <div className="group/navigation sticky top-0 z-50">
@@ -40,6 +46,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <Footer />
             </Suspense>
           </AdminStepUpProvider>
+          </CurrencyProvider>
         </body>
       </html>
     </ClerkProvider>
