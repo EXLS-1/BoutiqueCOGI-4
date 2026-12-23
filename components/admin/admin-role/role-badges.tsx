@@ -8,13 +8,13 @@ import type { UserStatus } from "@/components/admin/admin-role/types";
 
 const ROLE_BADGE_VARIANTS: Record<
   Role,
-  "default" | "secondary" | "outline" | "destructive" | "success" | "warning" | "info"
+  "default" | "secondary" | "outline" | "destructive" | "success" | "info"
 > = {
   SUPER_ADMIN: "default",
   ADMIN: "destructive",
-  MANAGER: "warning",
+  MANAGER: "default",
   SUPERVISOR: "info",
-  TEAM_LEADER: "success",
+  TEAM_LEADER: "default",
   AGENT: "secondary",
   USER: "outline",
   GUEST: "outline",
@@ -30,7 +30,7 @@ export function RoleBadge({
   const meta = ROLE_META[role];
   const level = ROLE_LEVELS[role];
   return (
-    <Badge variant={ROLE_BADGE_VARIANTS[role]}>
+    <Badge variant="default">
       {showLevel ? <span className="font-mono text-[10px] opacity-80">L{level}</span> : null}
       <span>{meta?.label ?? role}</span>
     </Badge>
@@ -39,10 +39,10 @@ export function RoleBadge({
 
 export function UserStatusBadge({ status }: { status: UserStatus }) {
   if (status === "ACTIVE") {
-    return <Badge variant="success">Actif</Badge>;
+    return <Badge variant="default">Actif</Badge>;
   }
   if (status === "SUSPENDED") {
-    return <Badge variant="warning">Suspendu</Badge>;
+    return <Badge variant="destructive">Suspendu</Badge>;
   }
   return <Badge variant="outline">Archivé</Badge>;
 }

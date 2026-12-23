@@ -1,5 +1,6 @@
 import { Suspense, type ReactNode } from "react";
 import { redirect } from "next/navigation";
+import { isClerkMfaEnabled } from "@/lib/auth/clerk-mfa";
 import { guardAuth } from "@/lib/auth/server";
 
 interface AdminLayoutProps {
@@ -23,7 +24,7 @@ async function AdminLayoutContent({ children }: AdminLayoutProps) {
   }
 
   // 2. Vérification 2FA
-  if (!authContext.is2FAVerified) {
+  if (isClerkMfaEnabled() && !authContext.is2FAVerified) {
     redirect("/roles/admin/security/verify-2fa");
   }
 

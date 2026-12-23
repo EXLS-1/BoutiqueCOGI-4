@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'0ec7137993e3c9ee221a940a2636571d437cf025d224aa3870550fefca639f1c'>;
+  StorageHashBase<'18f3b861ac8f986d37c55459ad011217b1371348dd4467448ed48626c657865f'>;
 export type ExecutionHash =
   ExecutionHashBase<'d6ab5803ed725c105f502843956b9af4b1f028d03100d6268c00b96cbc52c4a9'>;
 export type ProfileHash =
@@ -2990,12 +2990,6 @@ type ContractBase = Omit<
                   readonly columns: readonly ['policyName', 'isActive', 'createdAt'];
                   readonly unique: false;
                 },
-                {
-                  readonly name: 'audit_approval_policy_policyName_idx_211c075b';
-                  readonly prefix: 'audit_approval_policy_policyName_idx';
-                  readonly columns: readonly ['policyName'];
-                  readonly unique: false;
-                },
               ];
               foreignKeys: readonly [];
             };
@@ -3108,12 +3102,6 @@ type ContractBase = Omit<
                 },
               ];
               indexes: readonly [
-                {
-                  readonly name: 'audit_approval_request_approvalToken_idx_8963c02d';
-                  readonly prefix: 'audit_approval_request_approvalToken_idx';
-                  readonly columns: readonly ['approvalToken'];
-                  readonly unique: false;
-                },
                 {
                   readonly name: 'audit_approval_request_requesterId_status_idx_d3ddea37';
                   readonly prefix: 'audit_approval_request_requesterId_status_idx';
@@ -4544,12 +4532,6 @@ type ContractBase = Omit<
                   readonly name: 'coupon_usage_couponId_idx_a9dd19dc';
                   readonly prefix: 'coupon_usage_couponId_idx';
                   readonly columns: readonly ['couponId'];
-                  readonly unique: false;
-                },
-                {
-                  readonly name: 'coupon_usage_orderId_idx_d284871b';
-                  readonly prefix: 'coupon_usage_orderId_idx';
-                  readonly columns: readonly ['orderId'];
                   readonly unique: false;
                 },
                 {
@@ -8799,14 +8781,7 @@ type ContractBase = Omit<
                   readonly name: 'product_type_config_type_key';
                 },
               ];
-              indexes: readonly [
-                {
-                  readonly name: 'product_type_config_type_idx_b6b604ea';
-                  readonly prefix: 'product_type_config_type_idx';
-                  readonly columns: readonly ['type'];
-                  readonly unique: false;
-                },
-              ];
+              indexes: readonly [];
               foreignKeys: readonly [];
             };
             readonly product_variant: {
@@ -10967,12 +10942,6 @@ type ContractBase = Omit<
               ];
               indexes: readonly [
                 {
-                  readonly name: 'stocks_productId_idx_5858600a';
-                  readonly prefix: 'stocks_productId_idx';
-                  readonly columns: readonly ['productId'];
-                  readonly unique: false;
-                },
-                {
                   readonly name: 'stocks_quantity_idx_224397c7';
                   readonly prefix: 'stocks_quantity_idx';
                   readonly columns: readonly ['quantity'];
@@ -12214,14 +12183,7 @@ type ContractBase = Omit<
                   readonly name: 'variant_attribute_config_attribute_key';
                 },
               ];
-              indexes: readonly [
-                {
-                  readonly name: 'variant_attribute_config_attribute_idx_43029737';
-                  readonly prefix: 'variant_attribute_config_attribute_idx';
-                  readonly columns: readonly ['attribute'];
-                  readonly unique: false;
-                },
-              ];
+              indexes: readonly [];
               foreignKeys: readonly [];
             };
             readonly variant_stock: {
@@ -12828,12 +12790,6 @@ type ContractBase = Omit<
                 },
               ];
               indexes: readonly [
-                {
-                  readonly name: 'wishlist_config_feature_idx_f1344f9f';
-                  readonly prefix: 'wishlist_config_feature_idx';
-                  readonly columns: readonly ['feature'];
-                  readonly unique: false;
-                },
                 {
                   readonly name: 'wishlist_config_isSharedAllowed_idx_7864892e';
                   readonly prefix: 'wishlist_config_isSharedAllowed_idx';

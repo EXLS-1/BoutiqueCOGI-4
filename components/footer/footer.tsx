@@ -1,12 +1,15 @@
-
+// components/footer/footer.tsx
+"use client";
 
 import Link from "next/link";
-import { connection } from "next/server";
 import { FooterNewsletterForm } from "@/components/footer/footer-newsletter-form";
+import { SignOutButton } from "@/components/auth/signout-button";
+import { NAV_ITEM_CLASS } from "@/components/sidebar/sidebar";
+import { useUser } from "@clerk/nextjs";
 
-
-export async function Footer() {
-  await connection();   // 👈 marks this component as request‑bound
+export function Footer() {
+  const { user } = useUser();
+  const isSignedIn = !!user;
   const year = new Date().getFullYear();
   return (
     <footer >
@@ -45,14 +48,40 @@ export async function Footer() {
               Contactez-nous
             </a>
           </div>
+          <div>
           <a href="/faq" className="text-cyan-500 hover:text-rose-500 text-lg transition-colors">
+          
             FAQ
           </a>
+          </div>
           <div>
             <a href="/about" className="text-cyan-500 hover:text-rose-500 text-lg transition-colors">
               À propos de COGI
             </a>
           </div>
+          {isSignedIn && (
+            <div>
+              <SignOutButton
+                className="text-cyan-500 hover:text-rose-500 text-lg transition-colors"
+              >
+                <span>
+                  Déconnexion
+                </span>
+              </SignOutButton>
+            </div>
+          )}
+          {!isSignedIn && (
+            <div aria-hidden="true" className="hidden">
+              <SignOutButton
+                className={`${NAV_ITEM_CLASS} w-full justify-start bg-transparent shadow-none`}
+                disabled
+              >
+                <span>
+                  Déconnexion
+                </span>
+              </SignOutButton>
+            </div>
+          )}
         </div>
 
         <div className="max-w-7xl px-4 py-8 sm:px-6 md:items-center md:justify-between lg:px-8">

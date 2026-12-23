@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import * as React from "react";
 import {
@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ModalDialog } from "@/components/ui/dialog";
+import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
@@ -109,7 +109,7 @@ export function RoleAssignmentPanel({
     setSortCol(col);
     setSortDir(nextDir);
     setSortStatusText(
-      `Trié par ${label}, ordre ${nextDir === "ascending" ? "croissant" : "décroissant"}.`,
+      `TriÃ© par ${label}, ordre ${nextDir === "ascending" ? "croissant" : "dÃ©croissant"}.`,
     );
   };
 
@@ -169,7 +169,7 @@ export function RoleAssignmentPanel({
   const submitAssign = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!assignUserId) return;
-    const stepUpPin = await requestStepUpPin("Attribuer ou modifier un rôle");
+    const stepUpPin = await requestStepUpPin("Attribuer ou modifier un rÃ´le");
     if (!stepUpPin) return;
     startTransition(async () => {
       const res = await assignRoleAction({
@@ -188,7 +188,7 @@ export function RoleAssignmentPanel({
   };
 
   const handleVerify = async (row: RoleAssignmentRowDTO) => {
-    const stepUpPin = await requestStepUpPin("Valider l'attribution d'un rôle");
+    const stepUpPin = await requestStepUpPin("Valider l'attribution d'un rÃ´le");
     if (!stepUpPin) return;
     startTransition(async () => {
       const res = await verifyRoleAssignmentAction({
@@ -206,7 +206,7 @@ export function RoleAssignmentPanel({
   const submitBlock = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!blockTarget) return;
-    const stepUpPin = await requestStepUpPin("Bloquer l'attribution d'un rôle");
+    const stepUpPin = await requestStepUpPin("Bloquer l'attribution d'un rÃ´le");
     if (!stepUpPin) return;
     startTransition(async () => {
       const res = await blockRoleAssignmentAction({
@@ -229,7 +229,7 @@ export function RoleAssignmentPanel({
   const submitUnblock = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!unblockTarget) return;
-    const stepUpPin = await requestStepUpPin("Débloquer l'attribution d'un rôle");
+    const stepUpPin = await requestStepUpPin("DÃ©bloquer l'attribution d'un rÃ´le");
     if (!stepUpPin) return;
     startTransition(async () => {
       const res = await unblockRoleAssignmentAction({
@@ -252,10 +252,10 @@ export function RoleAssignmentPanel({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 id={captionId} className="text-base font-semibold tracking-tight">
-            Attribution, validation et blocage des rôles (2 à 6)
+            Attribution, validation et blocage des rÃ´les (2 Ã  6)
           </h2>
           <p className="text-xs text-muted-foreground">
-            Comptes impliqués dans les rôles ADMIN, MANAGER, SUPERVISOR, TEAM_LEADER et AGENT.
+            Comptes impliquÃ©s dans les rÃ´les ADMIN, MANAGER, SUPERVISOR, TEAM_LEADER et AGENT.
           </p>
         </div>
 
@@ -268,10 +268,10 @@ export function RoleAssignmentPanel({
               disabled={isPending || assignableAccounts.length === 0}
             >
               <UserPlus className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-              Attribuer un rôle
+              Attribuer un rÃ´le
             </Button>
           ) : (
-            <SuperAdminOnlyHint text="Attribution / validation réservées au SUPER_ADMIN" />
+            <SuperAdminOnlyHint text="Attribution / validation rÃ©servÃ©es au SUPER_ADMIN" />
           )}
         </div>
       </div>
@@ -292,7 +292,7 @@ export function RoleAssignmentPanel({
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Rechercher par nom, pseudo ou e-mail…"
+            placeholder="Rechercher par nom, pseudo ou e-mailâ€¦"
             aria-label="Rechercher un compte"
             className="h-9 pl-9"
           />
@@ -301,12 +301,12 @@ export function RoleAssignmentPanel({
         <Select
           value={roleFilter}
           onChange={(e) => setRoleFilter(e.target.value)}
-          aria-label="Filtrer par rôle"
+          aria-label="Filtrer par rÃ´le"
         >
-          <option value="ALL">Tous les rôles (2 à 6)</option>
+          <option value="ALL">Tous les rÃ´les (2 Ã  6)</option>
           {MANAGED_ROLES_2_TO_6.map((role) => (
             <option key={role} value={role}>
-              L{ROLE_LEVELS[role]} — {ROLE_META[role].label}
+              L{ROLE_LEVELS[role]} â€” {ROLE_META[role].label}
             </option>
           ))}
         </Select>
@@ -322,8 +322,8 @@ export function RoleAssignmentPanel({
         >
           <option value="ALL">Tous les statuts ({rows.length})</option>
           <option value="ACTIVE">Actifs uniquement</option>
-          <option value="BLOCKED">Bloqués uniquement</option>
-          <option value="UNVERIFIED">À valider / dérive</option>
+          <option value="BLOCKED">BloquÃ©s uniquement</option>
+          <option value="UNVERIFIED">Ã€ valider / dÃ©rive</option>
         </Select>
       </div>
 
@@ -334,7 +334,7 @@ export function RoleAssignmentPanel({
       <TableRegion labelledBy={captionId}>
         <Table className="min-w-[920px]">
           <TableCaption>
-            Tableau d&apos;attribution, validation et blocage des rôles 2 à 6
+            Tableau d&apos;attribution, validation et blocage des rÃ´les 2 Ã  6
           </TableCaption>
           <TableHeader>
             <TableRow>
@@ -345,10 +345,10 @@ export function RoleAssignmentPanel({
                 onSort={() => handleSort("account", "Compte")}
               />
               <SortableTableHead
-                label="Rôle"
+                label="RÃ´le"
                 active={sortCol === "level"}
                 direction={sortDir}
-                onSort={() => handleSort("level", "Rôle")}
+                onSort={() => handleSort("level", "RÃ´le")}
               />
               <SortableTableHead
                 label="Attribution"
@@ -368,7 +368,7 @@ export function RoleAssignmentPanel({
                 direction={sortDir}
                 onSort={() => handleSort("status", "Statut de blocage")}
               />
-              <TableHead>Dérogations</TableHead>
+              <TableHead>DÃ©rogations</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
@@ -376,7 +376,7 @@ export function RoleAssignmentPanel({
             {filteredAndSorted.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={7} className="py-10 text-center text-sm text-muted-foreground">
-                  Aucun compte impliqué dans les rôles 2 à 6 ne correspond aux filtres.
+                  Aucun compte impliquÃ© dans les rÃ´les 2 Ã  6 ne correspond aux filtres.
                 </TableCell>
               </TableRow>
             ) : (
@@ -396,7 +396,7 @@ export function RoleAssignmentPanel({
                         </div>
                         <div className="text-xs text-muted-foreground">
                           {row.email}
-                          {row.username ? ` · @${row.username}` : ""}
+                          {row.username ? ` Â· @${row.username}` : ""}
                         </div>
                       </div>
                     </TableCell>
@@ -406,7 +406,7 @@ export function RoleAssignmentPanel({
                         <RoleBadge role={row.effectiveRole} />
                         {row.hasRoleDrift ? (
                           <Badge variant="warning">
-                            Dérive User: {row.userRole}
+                            DÃ©rive User: {row.userRole}
                           </Badge>
                         ) : null}
                       </div>
@@ -415,10 +415,10 @@ export function RoleAssignmentPanel({
                     <TableCell>
                       <div className="space-y-0.5 text-xs">
                         <div>
-                          <DateCell iso={row.assignedAt} fallback="Non assigné en table" />
+                          <DateCell iso={row.assignedAt} fallback="Non assignÃ© en table" />
                         </div>
                         <div className="text-muted-foreground">
-                          Par : {row.assignedByLabel ?? "Système"}
+                          Par : {row.assignedByLabel ?? "SystÃ¨me"}
                         </div>
                       </div>
                     </TableCell>
@@ -428,10 +428,10 @@ export function RoleAssignmentPanel({
                         {row.hasPersistedAssignment && !row.hasRoleDrift ? (
                           <Badge variant="success">
                             <ShieldCheck className="h-3 w-3" aria-hidden="true" />
-                            Validé
+                            ValidÃ©
                           </Badge>
                         ) : (
-                          <Badge variant="warning">À valider</Badge>
+                          <Badge variant="warning">Ã€ valider</Badge>
                         )}
                         <div>
                           <DateCell iso={row.lastVerifiedAt} />
@@ -442,7 +442,7 @@ export function RoleAssignmentPanel({
                     <TableCell>
                       {row.isBlocked ? (
                         <div className="space-y-1">
-                          <Badge variant="destructive">Bloqué</Badge>
+                          <Badge variant="destructive">BloquÃ©</Badge>
                           {row.blockedReason ? (
                             <p className="max-w-52 truncate text-xs text-muted-foreground" title={row.blockedReason}>
                               {row.blockedReason}
@@ -452,13 +452,13 @@ export function RoleAssignmentPanel({
                             Depuis <DateCell iso={row.blockedAt} />
                             {row.blockedUntil ? (
                               <>
-                                {" "}· Jusqu&apos;au <DateCell iso={row.blockedUntil} />
+                                {" "}Â· Jusqu&apos;au <DateCell iso={row.blockedUntil} />
                               </>
                             ) : null}
                           </div>
                         </div>
                       ) : (
-                        <Badge variant="outline">Autorisé</Badge>
+                        <Badge variant="outline">AutorisÃ©</Badge>
                       )}
                     </TableCell>
 
@@ -515,7 +515,7 @@ export function RoleAssignmentPanel({
                               }}
                             >
                               <Unlock className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
-                              Débloquer
+                              DÃ©bloquer
                             </Button>
                           ) : (
                             <Button
@@ -546,12 +546,12 @@ export function RoleAssignmentPanel({
         </Table>
       </TableRegion>
 
-      {/* Modale SUPER_ADMIN : Attribuer / modifier un rôle */}
-      <ModalDialog
+      {/* Modale SUPER_ADMIN : Attribuer / modifier un rÃ´le */}
+      <Dialog
         open={assignModalOpen}
         onClose={() => setAssignModalOpen(false)}
-        title="Attribuer et valider un rôle"
-        description="Réservé au SUPER_ADMIN. L'attribution met à jour User.role et valide RoleAssignment."
+        title="Attribuer et valider un rÃ´le"
+        description="RÃ©servÃ© au SUPER_ADMIN. L'attribution met Ã  jour User.role et valide RoleAssignment."
       >
         <form onSubmit={submitAssign} className="space-y-4">
           <div className="space-y-1.5">
@@ -564,14 +564,14 @@ export function RoleAssignmentPanel({
             >
               {assignableAccounts.map((acc) => (
                 <option key={acc.userId} value={acc.userId}>
-                  {acc.name || acc.email} ({acc.email}) — actuel : {acc.currentRole}
+                  {acc.name || acc.email} ({acc.email}) â€” actuel : {acc.currentRole}
                 </option>
               ))}
             </Select>
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="assign-role-select">Rôle cible (niveaux 2 à 6)</Label>
+            <Label htmlFor="assign-role-select">RÃ´le cible (niveaux 2 Ã  6)</Label>
             <Select
               id="assign-role-select"
               value={assignTargetRole}
@@ -582,10 +582,10 @@ export function RoleAssignmentPanel({
             >
               {MANAGED_ROLES_2_TO_6.map((role) => (
                 <option key={role} value={role}>
-                  L{ROLE_LEVELS[role]} — {ROLE_META[role].label} ({role})
+                  L{ROLE_LEVELS[role]} â€” {ROLE_META[role].label} ({role})
                 </option>
               ))}
-              <option value="USER">L7 — Rétrograder vers Utilisateur (USER)</option>
+              <option value="USER">L7 â€” RÃ©trograder vers Utilisateur (USER)</option>
             </Select>
           </div>
 
@@ -595,7 +595,7 @@ export function RoleAssignmentPanel({
               id="assign-reason-input"
               value={assignReason}
               onChange={(e) => setAssignReason(e.target.value)}
-              placeholder="Ex. Nomination équipe livraison secteur nord"
+              placeholder="Ex. Nomination Ã©quipe livraison secteur nord"
             />
           </div>
 
@@ -609,17 +609,17 @@ export function RoleAssignmentPanel({
               Annuler
             </Button>
             <Button type="submit" disabled={isPending || !assignUserId}>
-              {isPending ? "Validation…" : "Confirmer l'attribution"}
+              {isPending ? "Validationâ€¦" : "Confirmer l'attribution"}
             </Button>
           </div>
         </form>
-      </ModalDialog>
+      </Dialog>
 
       {/* Modale Bloquer l'attribution d'un compte */}
-      <ModalDialog
+      <Dialog
         open={Boolean(blockTarget)}
         onClose={() => setBlockTarget(null)}
-        title="Bloquer l'attribution de rôle"
+        title="Bloquer l'attribution de rÃ´le"
         description={
           blockTarget
             ? `Compte : ${blockTarget.email} (${blockTarget.effectiveRole})`
@@ -635,13 +635,13 @@ export function RoleAssignmentPanel({
               minLength={3}
               value={blockReason}
               onChange={(e) => setBlockReason(e.target.value)}
-              placeholder="Ex. Suspension préventive suite à anomalie"
+              placeholder="Ex. Suspension prÃ©ventive suite Ã  anomalie"
             />
           </div>
 
           <div className="space-y-1.5">
             <Label htmlFor="block-until-input">
-              Bloqué jusqu&apos;au (optionnel, vide = permanent)
+              BloquÃ© jusqu&apos;au (optionnel, vide = permanent)
             </Label>
             <Input
               id="block-until-input"
@@ -661,17 +661,17 @@ export function RoleAssignmentPanel({
               Annuler
             </Button>
             <Button type="submit" variant="destructive" disabled={isPending}>
-              {isPending ? "Blocage…" : "Confirmer le blocage"}
+              {isPending ? "Blocageâ€¦" : "Confirmer le blocage"}
             </Button>
           </div>
         </form>
-      </ModalDialog>
+      </Dialog>
 
-      {/* Modale Débloquer l'attribution d'un compte */}
-      <ModalDialog
+      {/* Modale DÃ©bloquer l'attribution d'un compte */}
+      <Dialog
         open={Boolean(unblockTarget)}
         onClose={() => setUnblockTarget(null)}
-        title="Débloquer l'attribution de rôle"
+        title="DÃ©bloquer l'attribution de rÃ´le"
         description={
           unblockTarget
             ? `Compte : ${unblockTarget.email} (${unblockTarget.effectiveRole})`
@@ -680,12 +680,12 @@ export function RoleAssignmentPanel({
       >
         <form onSubmit={submitUnblock} className="space-y-4">
           <div className="space-y-1.5">
-            <Label htmlFor="unblock-reason-input">Note de déblocage (optionnel)</Label>
+            <Label htmlFor="unblock-reason-input">Note de dÃ©blocage (optionnel)</Label>
             <Input
               id="unblock-reason-input"
               value={unblockReason}
               onChange={(e) => setUnblockReason(e.target.value)}
-              placeholder="Ex. Vérification complétée"
+              placeholder="Ex. VÃ©rification complÃ©tÃ©e"
             />
           </div>
 
@@ -699,11 +699,11 @@ export function RoleAssignmentPanel({
               Annuler
             </Button>
             <Button type="submit" disabled={isPending}>
-              {isPending ? "Déblocage…" : "Confirmer le déblocage"}
+              {isPending ? "DÃ©blocageâ€¦" : "Confirmer le dÃ©blocage"}
             </Button>
           </div>
         </form>
-      </ModalDialog>
+      </Dialog>
     </section>
   );
 }

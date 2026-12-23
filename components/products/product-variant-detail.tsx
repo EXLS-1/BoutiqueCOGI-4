@@ -64,7 +64,7 @@ export function ProductVariantDetail({
 
         <div className="space-y-3">
           <div className="flex flex-wrap gap-2">
-            <Badge variant={isVariantAvailable ? "success" : "outline"}>
+            <Badge variant={isVariantAvailable ? "default" : "outline"}>
               {isVariantAvailable ? "Disponible" : "Épuisé"}
             </Badge>
             {product.catalogs.map((catalog) => (

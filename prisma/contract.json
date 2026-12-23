@@ -16744,14 +16744,6 @@
                   "name": "audit_approval_policy_name_active_created_idx_6c293c68",
                   "prefix": "audit_approval_policy_name_active_created_idx",
                   "unique": false
-                },
-                {
-                  "columns": [
-                    "policyName"
-                  ],
-                  "name": "audit_approval_policy_policyName_idx_211c075b",
-                  "prefix": "audit_approval_policy_policyName_idx",
-                  "unique": false
                 }
               ],
               "primaryKey": {
@@ -16865,14 +16857,6 @@
               },
               "foreignKeys": [],
               "indexes": [
-                {
-                  "columns": [
-                    "approvalToken"
-                  ],
-                  "name": "audit_approval_request_approvalToken_idx_8963c02d",
-                  "prefix": "audit_approval_request_approvalToken_idx",
-                  "unique": false
-                },
                 {
                   "columns": [
                     "requesterId",
@@ -18598,7 +18582,9 @@
                 },
                 {
                   "index": {
-                    "name": "coupon_usage_orderId_idx_d284871b"
+                    "unique": [
+                      "orderId"
+                    ]
                   },
                   "name": "coupon_usage_orderId_fkey",
                   "onDelete": "cascade",
@@ -18625,14 +18611,6 @@
                   ],
                   "name": "coupon_usage_couponId_idx_a9dd19dc",
                   "prefix": "coupon_usage_couponId_idx",
-                  "unique": false
-                },
-                {
-                  "columns": [
-                    "orderId"
-                  ],
-                  "name": "coupon_usage_orderId_idx_d284871b",
-                  "prefix": "coupon_usage_orderId_idx",
                   "unique": false
                 },
                 {
@@ -23739,16 +23717,7 @@
                 }
               },
               "foreignKeys": [],
-              "indexes": [
-                {
-                  "columns": [
-                    "type"
-                  ],
-                  "name": "product_type_config_type_idx_b6b604ea",
-                  "prefix": "product_type_config_type_idx",
-                  "unique": false
-                }
-              ],
+              "indexes": [],
               "primaryKey": {
                 "columns": [
                   "id"
@@ -26417,7 +26386,9 @@
               "foreignKeys": [
                 {
                   "index": {
-                    "name": "stocks_productId_idx_5858600a"
+                    "unique": [
+                      "productId"
+                    ]
                   },
                   "name": "stocks_productId_fkey",
                   "onDelete": "cascade",
@@ -26459,14 +26430,6 @@
                 }
               ],
               "indexes": [
-                {
-                  "columns": [
-                    "productId"
-                  ],
-                  "name": "stocks_productId_idx_5858600a",
-                  "prefix": "stocks_productId_idx",
-                  "unique": false
-                },
                 {
                   "columns": [
                     "quantity"
@@ -27945,16 +27908,7 @@
                 }
               },
               "foreignKeys": [],
-              "indexes": [
-                {
-                  "columns": [
-                    "attribute"
-                  ],
-                  "name": "variant_attribute_config_attribute_idx_43029737",
-                  "prefix": "variant_attribute_config_attribute_idx",
-                  "unique": false
-                }
-              ],
+              "indexes": [],
               "primaryKey": {
                 "columns": [
                   "id"
@@ -28684,14 +28638,6 @@
               "indexes": [
                 {
                   "columns": [
-                    "feature"
-                  ],
-                  "name": "wishlist_config_feature_idx_f1344f9f",
-                  "prefix": "wishlist_config_feature_idx",
-                  "unique": false
-                },
-                {
-                  "columns": [
                     "isSharedAllowed"
                   ],
                   "name": "wishlist_config_isSharedAllowed_idx_7864892e",
@@ -29026,7 +28972,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "0ec7137993e3c9ee221a940a2636571d437cf025d224aa3870550fefca639f1c"
+    "storageHash": "18f3b861ac8f986d37c55459ad011217b1371348dd4467448ed48626c657865f"
   },
   "execution": {
     "executionHash": "d6ab5803ed725c105f502843956b9af4b1f028d03100d6268c00b96cbc52c4a9",

@@ -53,7 +53,7 @@ const ICON_MAP: Record<SidebarIconKey, LucideIcon> = {
   truck: Truck,
 };
 
-const NAV_ITEM_CLASS =
+export const NAV_ITEM_CLASS =
   "flex min-h-11 items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-cyan-50 hover:text-cyan-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-700";
 
 export default function SidebarClient({
@@ -109,7 +109,7 @@ export default function SidebarClient({
       <header className="mb-4 flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 id={titleId} className="text-base font-semibold text-cyan-800">
-            Menu de navigation
+            Bonjour,
           </h2>
           <div className="mt-2 flex min-w-0 flex-col text-xs font-semibold tracking-wider text-cyan-700">
             <span className="truncate uppercase">{user.fullName}</span>

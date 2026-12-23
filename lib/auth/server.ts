@@ -1,3 +1,4 @@
+
 // lib/auth/server.ts
 // ============================================
 // SERVER AUTH FACADE — Couche d'abstraction RBAC unifiée
@@ -26,8 +27,18 @@ import { db } from "@/prisma/db";
 import { generateUUIDv7 } from "@/lib/utils/uuid";
 import {
   hasClerkSecondFactor,
+  isClerkMfaEnabled,
   requiresClerkSecondFactor,
 } from "@/lib/auth/clerk-mfa";
+
+// Helper: MFA is effectively disabled when CLERK_MFA_ENABLED is not "true"
+// In that case, 2FA verification is automatically considered valid
+const isMFAEnabled = isClerkMfaEnabled();
+
+// is2FAVerified: valid when MFA is disabled OR second factor is verified
+// When CLERK_MFA_ENABLED is not "true", 2FA is considered bypassed
+const is2FAVerified = !isMFAEnabled;
+
 import {
   // Types
   type Role,
@@ -242,7 +253,7 @@ const _cachedGetSession = cache(async (): Promise<ClerkPrismaSession | null> => 
   return {
     clerkUserId,
     sessionId: sessionId ?? null,
-    is2FAVerified: hasClerkSecondFactor(sessionClaims),
+    is2FAVerified: !isClerkMfaEnabled() || hasClerkSecondFactor(sessionClaims),
     user: {
       id: dbUser.id,
       clerkId: dbUser.clerkId,
@@ -370,6 +381,7 @@ export async function guardAuth(
   }
 
   if (
+    isClerkMfaEnabled() &&
     requiresClerkSecondFactor(context.user.level) &&
     !context.is2FAVerified
   ) {
@@ -554,6 +566,7 @@ export async function actionRequireAuth<T>(
   }
 
   if (
+    isClerkMfaEnabled() &&
     requiresClerkSecondFactor(context.user.level) &&
     !context.is2FAVerified
   ) {

@@ -95,7 +95,7 @@ async function ProductPageContent() {
       <h2 className="mb-4 text-2xl font-bold text-emerald-400">CREATION DES PRODUITS</h2>
 
       <Tabs defaultValue="crud">
-        <TabsList label="Gestion des produits">
+        <TabsList>
           <TabsTrigger value="crud">CRUD</TabsTrigger>
           <TabsTrigger value="Product">Produit</TabsTrigger>
           <TabsTrigger value="Variant">Variant</TabsTrigger>

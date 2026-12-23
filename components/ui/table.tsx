@@ -1,3 +1,5 @@
+// components/ui/table.tsx
+
 "use client"
 
 import * as React from "react"
@@ -112,4 +114,7 @@ export {
   TableRow,
   TableCell,
   TableCaption,
+  SortableTableHead,
+  TableRegion,
+  SortDirection,
 }

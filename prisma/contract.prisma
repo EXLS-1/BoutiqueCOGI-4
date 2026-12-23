@@ -747,7 +747,6 @@ namespace public {
 
     products Product[] @relation(name: "product_type_products")
 
-    @@index([type], name: "product_type_config_type_idx")
     @@rls
     @@map("product_type_config")
   }
@@ -778,7 +777,6 @@ namespace public {
     createdAt       DateTime @default(now())
     updatedAt       DateTime @onCreate(now()) @onUpdate(now())
 
-    @@index([attribute], name: "variant_attribute_config_attribute_idx")
     @@rls
     @@map("variant_attribute_config")
   }
@@ -801,7 +799,6 @@ namespace public {
     updater   User?           @relation(name: "stock_updater", fields: [updatedBy], references: [id], onDelete: SetNull, map: "stocks_updatedBy_fkey")
     movements StockMovement[] @relation(name: "stock_movements")
 
-    @@index([productId], name: "stocks_productId_idx")
     @@index([quantity], name: "stocks_quantity_idx")
     @@index([warehouse], name: "stocks_warehouse_idx")
     @@rls
@@ -1459,7 +1456,6 @@ namespace public {
     @@unique([couponId, userId, orderId], map: "coupon_usage_couponId_userId_orderId_key")
     @@index([couponId], name: "coupon_usage_couponId_idx")
     @@index([userId], name: "coupon_usage_userId_idx")
-    @@index([orderId], name: "coupon_usage_orderId_idx")
     @@rls
     @@map("coupon_usage")
   }
@@ -1536,7 +1532,6 @@ namespace public {
     createdAt          DateTime @default(now())
     updatedAt          DateTime @onCreate(now()) @onUpdate(now())
 
-    @@index([feature], name: "wishlist_config_feature_idx")
     @@index([requiredPermission, minRoleLevel], name: "wishlist_config_permission_idx")
     @@index([isSharedAllowed], name: "wishlist_config_isSharedAllowed_idx")
     @@index([requiresAuth], name: "wishlist_config_requiresAuth_idx")
@@ -1682,7 +1677,6 @@ namespace public {
 
     @@index([requesterId, status], name: "audit_approval_request_requesterId_status_idx")
     @@index([status, expiresAt], name: "audit_approval_request_status_expiresAt_idx")
-    @@index([approvalToken], name: "audit_approval_request_approvalToken_idx")
     @@rls
     @@map("audit_approval_request")
   }
@@ -1704,7 +1698,6 @@ namespace public {
 
     @@index([policyName, isActive, createdAt], name: "audit_approval_policy_name_active_created_idx")
     @@index([isActive, createdAt], name: "audit_approval_policy_active_created_idx")
-    @@index([policyName], name: "audit_approval_policy_policyName_idx")
     @@rls
     @@map("audit_approval_policy")
   }

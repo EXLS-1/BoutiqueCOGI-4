@@ -125,7 +125,7 @@ async function ProductPageContent() {
       catalogs={catalogs}
       variantTools={
         <Tabs defaultValue="product-price">
-          <TabsList label="Outils de gestion des variants">
+          <TabsList>
             <TabsTrigger value="product-price">Prix</TabsTrigger>
             <TabsTrigger value="variant-stock">Stock</TabsTrigger>
           </TabsList>

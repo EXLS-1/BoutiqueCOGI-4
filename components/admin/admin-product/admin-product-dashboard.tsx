@@ -637,7 +637,7 @@ export function AdminDashboardProduct({
       </header>
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList label="Sections du dashboard Produit">
+        <TabsList>
           <TabsTrigger value="overview">Vue détaillée</TabsTrigger>
           <TabsTrigger value="products">Produit</TabsTrigger>
           <TabsTrigger value="variants">Variant</TabsTrigger>

@@ -41,7 +41,7 @@ async function RolePageContent() {
       <h1 className="mb-4 text-2xl font-bold">Gestion des rôles</h1>
 
       <Tabs defaultValue="assignment">
-        <TabsList label="Gestion des rôles">
+        <TabsList>
           <TabsTrigger value="assignment">Assignation de rôles</TabsTrigger>
           <TabsTrigger value="config">Configuration de rôle</TabsTrigger>
           <TabsTrigger value="permission">Permissions</TabsTrigger>

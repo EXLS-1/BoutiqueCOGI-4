@@ -1,10 +1,16 @@
-"use client";
+﻿"use client";
 
 import * as React from "react";
 import { Ban, ChevronDown, ChevronRight, Search, Unlock } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ModalDialog } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
@@ -229,8 +235,8 @@ export function RoleConfigPanel({ actor, configs }: RoleConfigPanelProps) {
 
         <Select
           value={activeFilter}
-          onChange={(e) =>
-            setActiveFilter(e.target.value as "ALL" | "ACTIVE" | "INACTIVE")
+          onValueChange={(value) =>
+            setActiveFilter(value as "ALL" | "ACTIVE" | "INACTIVE")
           }
           aria-label="Filtrer par état d'activité"
         >
@@ -344,7 +350,7 @@ export function RoleConfigPanel({ actor, configs }: RoleConfigPanelProps) {
                           aria-label={`Basculer isActive pour ${rc.role}`}
                           onCheckedChange={(checked) => handleToggleActive(rc, checked)}
                         />
-                        <Badge variant={rc.isActive ? "success" : "destructive"}>
+                        <Badge variant={rc.isActive ? "default" : "destructive"}>
                           {rc.isActive ? "Actif" : "Inactif"}
                         </Badge>
                       </div>
@@ -477,7 +483,7 @@ export function RoleConfigPanel({ actor, configs }: RoleConfigPanelProps) {
                                   </div>
                                   <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-border/60">
                                     <Badge
-                                      variant={acc.isBlocked ? "destructive" : "success"}
+                                      variant={acc.isBlocked ? "destructive" : "default"}
                                     >
                                       {acc.isBlocked ? "Compte bloqué" : "Assignation active"}
                                     </Badge>
@@ -506,13 +512,18 @@ export function RoleConfigPanel({ actor, configs }: RoleConfigPanelProps) {
       </TableRegion>
 
       {/* Modale blocage RoleConfig */}
-      <ModalDialog
+      <Dialog
         open={Boolean(blockModalRole)}
-        onClose={() => setBlockModalRole(null)}
-        title={`Bloquer le rôle ${blockModalRole?.role ?? ""}`}
-        description="Passe isActive à false et horodate blockedAt / blockedReason."
+        onOpenChange={(open) => setBlockModalRole(open ? blockModalRole : null)}
       >
-        <form onSubmit={submitBlock} className="space-y-4">
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Bloquer le rôle {blockModalRole?.role ?? ""}</DialogTitle>
+            <DialogDescription>
+              Passe isActive à false et horodate blockedAt / blockedReason.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={submitBlock} className="space-y-4">
           <div className="space-y-1.5">
             <Label htmlFor="rc-block-reason">blockedReason</Label>
             <Input
@@ -537,17 +548,23 @@ export function RoleConfigPanel({ actor, configs }: RoleConfigPanelProps) {
               {isPending ? "Enregistrement…" : "Confirmer le blocage"}
             </Button>
           </div>
-        </form>
-      </ModalDialog>
+          </form>
+        </DialogContent>
+      </Dialog>
 
       {/* Modale déblocage RoleConfig */}
-      <ModalDialog
+      <Dialog
         open={Boolean(unblockModalRole)}
-        onClose={() => setUnblockModalRole(null)}
-        title={`Débloquer le rôle ${unblockModalRole?.role ?? ""}`}
-        description="Réactive isActive à true et horodate unblockedAt / unblockedReason."
+        onOpenChange={(open) => setUnblockModalRole(open ? unblockModalRole : null)}
       >
-        <form onSubmit={submitUnblock} className="space-y-4">
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Débloquer le rôle {unblockModalRole?.role ?? ""}</DialogTitle>
+            <DialogDescription>
+              Réactive isActive à true et horodate unblockedAt / unblockedReason.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={submitUnblock} className="space-y-4">
           <div className="space-y-1.5">
             <Label htmlFor="rc-unblock-reason">unblockedReason</Label>
             <Input
@@ -572,8 +589,9 @@ export function RoleConfigPanel({ actor, configs }: RoleConfigPanelProps) {
               {isPending ? "Réactivation…" : "Confirmer le déblocage"}
             </Button>
           </div>
-        </form>
-      </ModalDialog>
+          </form>
+        </DialogContent>
+      </Dialog>
     </section>
   );
 }

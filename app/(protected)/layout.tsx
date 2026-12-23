@@ -8,7 +8,7 @@ import { redirect, unstable_rethrow } from "next/navigation";
 import { connection } from "next/server";
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { db } from "@/prisma/db";
-import { hasClerkSecondFactor } from "@/lib/auth/clerk-mfa";
+import { hasClerkSecondFactor, isClerkMfaEnabled } from "@/lib/auth/clerk-mfa";
 import {
   ROLES,
   ROLE_LEVELS,
@@ -146,7 +146,7 @@ async function resolveStrictStaffLayoutContext(): Promise<
     }
 
     // Clerk's signed session claim is the source of truth for MFA completion.
-    if (!hasClerkSecondFactor(sessionClaims)) {
+    if (isClerkMfaEnabled() && !hasClerkSecondFactor(sessionClaims)) {
       return { ok: false, reason: "2fa_required" };
     }
 

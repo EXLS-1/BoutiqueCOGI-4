@@ -17,6 +17,13 @@ export function hasClerkSecondFactor(sessionClaims: unknown): boolean {
   );
 }
 
+export function isClerkMfaEnabled(): boolean {
+  // Return false if CLERK_MFA_ENABLED is not explicitly "true"
+  // This allows the application to bypass MFA enforcement when the env var is "false"
+  // Note: This only affects application-level guards, not Clerk's platform-level MFA
+  return process.env.CLERK_MFA_ENABLED === "true";
+}
+
 export function requiresClerkSecondFactor(roleLevel: number): boolean {
   return Number.isInteger(roleLevel) && roleLevel >= 1 && roleLevel <= 6;
 }

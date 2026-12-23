@@ -4,7 +4,7 @@ import { unstable_rethrow } from "next/navigation";
 import { connection } from "next/server";
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { db } from "@/prisma/db";
-import { hasClerkSecondFactor } from "@/lib/auth/clerk-mfa";
+import { hasClerkSecondFactor, isClerkMfaEnabled } from "@/lib/auth/clerk-mfa";
 import {
   ROLES,
   ROLE_LEVELS,
@@ -131,7 +131,7 @@ export async function resolveAdminRoleActor(): Promise<AdminAuthOutcome> {
       };
     }
 
-    if (!hasClerkSecondFactor(sessionClaims)) {
+    if (isClerkMfaEnabled() && !hasClerkSecondFactor(sessionClaims)) {
       return { status: "mfa_required" };
     }
 

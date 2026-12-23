@@ -1,3 +1,5 @@
+// components/products/product-card.tsx
+
 import Image from "next/image";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
@@ -47,7 +49,7 @@ export function ProductCard({ product }: { product: PublicProduct }) {
             {product.category && (
               <Badge variant="secondary">{product.category.name}</Badge>
             )}
-            <Badge variant={product.isAvailable ? "success" : "outline"}>
+            <Badge variant={product.isAvailable ? "default" : "outline"}>
               {product.isAvailable ? "Disponible" : "Épuisé"}
             </Badge>
           </div>

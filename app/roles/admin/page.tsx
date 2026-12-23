@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { AdminModuleMain } from "@/components/admin/admin-shared/admin-module-main";
 import { AdminModuleNav } from "@/components/admin/admin-shared/admin-module-nav";
 import { AdminModuleSidebar } from "@/components/admin/admin-shared/admin-module-sidebar";
+import { isClerkMfaEnabled } from "@/lib/auth/clerk-mfa";
 import { getServerRBACSession } from "@/lib/auth/server";
 import {
   ADMIN_MODULE_GROUPS,
@@ -62,7 +63,7 @@ async function AdminPageContent({ searchParams }: AdminPageProps) {
 
   /* -------- 2. Autorisation RBAC (niveaux 1–2) -------------------- */
   if (session.level > 2) redirect("/unauthorized");
-  if (!session.is2FAVerified) redirect("/auth/verify-2fa");
+  if (isClerkMfaEnabled() && !session.is2FAVerified) redirect("/auth/verify-2fa");
 
   /* -------- 4. Résolution du groupe actif depuis l'URL ------------ */
   const { group } = await searchParams;
