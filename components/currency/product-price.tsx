@@ -12,7 +12,7 @@ export function ProductPrice({
 }) {
   const { currency, usdToCdfRate } = useCurrency();
   if (amount === null) return <>Prix sur demande</>;
-  if (sourceCurrency !== currency && usdToCdfRate === null) {
+  if (sourceCurrency === currency || usdToCdfRate === null) {
     return <>{formatCurrency(amount, { currency: sourceCurrency })}</>;
   }
   return <>{formatCurrency(convertCurrency(amount, sourceCurrency, currency, usdToCdfRate), { currency })}</>;

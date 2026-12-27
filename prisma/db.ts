@@ -41,7 +41,14 @@ function createDb(): ReturnType<typeof postgres<Contract>> {
   }
 
   ensureNodeExtraCaCerts();
-  return postgres({ contract, url }) as unknown as ReturnType<typeof postgres<Contract>>;
+  return postgres({
+    contract,
+    url,
+    poolOptions: {
+      connectionTimeoutMillis: 15_000,
+      idleTimeoutMillis: 30_000,
+    },
+  }) as unknown as ReturnType<typeof postgres<Contract>>;
 }
 
 export const db = globalForDb.db ?? createDb();

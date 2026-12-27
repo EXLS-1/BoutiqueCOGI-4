@@ -11,7 +11,7 @@ import Sidebar from "@/components/sidebar/sidebar-server";
 import { Footer } from "@/components/footer/footer";
 import { AdminStepUpProvider } from "@/components/admin/admin-shared/admin-step-up-provider";
 import { CurrencyProvider } from "@/components/currency/currency-provider";
-import { db } from "@/prisma/db";
+import { getUsdToCdfRate } from "@/lib/config/app-config";
 
 export const metadata: Metadata = {
   metadataBase: new URL('http://localhost:3000'),
@@ -20,9 +20,7 @@ export const metadata: Metadata = {
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const appConfig = await db.orm.public.AppConfig.first();
-  const configuredRate = appConfig ? Number(appConfig.usdToCdfRate) : NaN;
-  const usdToCdfRate = Number.isFinite(configuredRate) && configuredRate > 0 ? configuredRate : null;
+  const usdToCdfRate = await getUsdToCdfRate();
 
   return (
     <ClerkProvider>

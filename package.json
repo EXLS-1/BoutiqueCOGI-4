@@ -1,6 +1,6 @@
 {
   "name": "BOUTIQUE_COGI",
-  "version": "0.1.34",
+  "version": "0.1.35",
   "private": true,
   "packageManager": "npm@10.9.3",
   "type": "module",
