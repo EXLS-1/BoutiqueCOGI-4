@@ -108,10 +108,7 @@ export async function publishProductAction(
           userId: context.user.id,
           roleLevel: context.level,
           action: approvalRequired ? "PRODUCT_SUBMITTED_FOR_APPROVAL" : "PRODUCT_PUBLISHED",
-          targetId: productId,
-          targetType: "Product",
           entity: "PRODUCT",
-          entityType: "Product",
           entityId: productId,
           severity: approvalRequired ? "WARNING" : "INFO",
           oldValue: JSON.stringify({
@@ -182,10 +179,7 @@ export async function archiveProductAction(
           userId: context.user.id,
           roleLevel: context.level,
           action: "PRODUCT_ARCHIVED",
-          targetId: productId,
-          targetType: "Product",
           entity: "PRODUCT",
-          entityType: "Product",
           entityId: productId,
           severity: "WARNING",
           oldValue: JSON.stringify({

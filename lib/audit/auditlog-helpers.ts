@@ -3,7 +3,7 @@
 // HELPERS SPÉCIALISÉS POUR L'AUDIT
 // ============================================
 
-import { logAudit } from "./audit.service";
+import { logAudit } from "@/server/service/auditlog-service";
 import { AUDIT_ACTIONS, AUDIT_ENTITIES, AUDIT_SEVERITY } from "./auditlog-types";
 import type { Role } from "@/lib/rbac/rbac";
 

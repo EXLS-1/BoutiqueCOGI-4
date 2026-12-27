@@ -17,8 +17,10 @@
  * =============================================================================
  */
 
-import { Redis } from "@upstash/redis";
 import { generateUUIDv7 } from "@/lib/utils/uuid";
+import { getRedisClient, isRedisConfigured } from "@/lib/redis/redis";
+import { db } from "@/prisma/db";
+import { getAuditLogs } from "@/server/service/auditlog-service";
 import { type NextRequest } from "next/server";
 import { headers } from "next/headers";
 
@@ -26,30 +28,20 @@ import { headers } from "next/headers";
 // ENVIRONMENT & REDIS CLIENT
 // ─────────────────────────────────────────────────────────────────────────────
 
-const UPSTASH_REDIS_REST_URL = process.env.UPSTASH_REDIS_REST_URL;
-const UPSTASH_REDIS_REST_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN;
+const hasRedis = isRedisConfigured();
 
-const hasUpstashRedis =
-  !!UPSTASH_REDIS_REST_URL && !!UPSTASH_REDIS_REST_TOKEN;
-
-if (!hasUpstashRedis) {
+if (!hasRedis) {
   console.warn(
-    "[AUDIT] UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN manquants. " +
-      "Les logs d'audit seront dégradés (fallback console uniquement)."
+    "[AUDIT] REDIS_URL / REDIS_HOST manquants. " +
+      "Les logs d'audit utiliseront la persistance PostgreSQL uniquement."
   );
 }
 
 /**
  * Dedicated Redis client for audit logs (isolated from rate limiting).
- * Non-null uniquement si UPSTASH_REDIS_REST_URL / TOKEN sont configurés.
+ * Non-null uniquement si REDIS_URL ou REDIS_HOST est configuré.
  */
-const auditRedis: Redis | null = hasUpstashRedis
-  ? new Redis({
-      url: UPSTASH_REDIS_REST_URL!,
-      token: UPSTASH_REDIS_REST_TOKEN!,
-      cache: "no-store",
-    })
-  : null;
+const auditRedis = isRedisConfigured() ? getRedisClient() : null;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // RBAC LEVEL TYPE DEFINITIONS
@@ -563,7 +555,7 @@ export async function auditLog(options: AuditLogOptions): Promise<AuditLogEntry>
  * Uses Redis Streams for durability and consumer group support.
  */
 async function writeToRedisStream(entry: AuditLogEntry): Promise<void> {
-  // Fallback dégradé sans Upstash Redis : journalisation console uniquement.
+  // Fallback lorsque Redis n'est configuré : journalisation console uniquement.
   if (!auditRedis) {
     console.info(`[AUDIT] ${JSON.stringify(entry)}`);
     return;
@@ -571,23 +563,20 @@ async function writeToRedisStream(entry: AuditLogEntry): Promise<void> {
 
   const streamKey = `audit:stream:${entry.severity.toLowerCase()}`;
   
-  await auditRedis.xadd(
+  await auditRedis.connect();
+  const client = auditRedis.getClient();
+  await client.xadd(
     streamKey,
     "*",
-    {
-      entry: JSON.stringify(entry),
-      timestamp: entry.timestamp,
-      eventType: entry.eventType,
-      actorId: entry.actorId || "anonymous",
-      severity: entry.severity,
-    },
+    "entry", JSON.stringify(entry),
+    "timestamp", entry.timestamp,
+    "eventType", entry.eventType,
+    "actorId", entry.actorId || "anonymous",
+    "severity", entry.severity,
   );
   
   // Trim stream to prevent unbounded growth (keep last 10,000 per severity)
-  await auditRedis.xtrim(
-    streamKey,
-    { strategy: "MAXLEN", exactness: "~", threshold: 10000 },
-  );
+  await client.xtrim(streamKey, "MAXLEN", "~", 10000);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -595,38 +584,33 @@ async function writeToRedisStream(entry: AuditLogEntry): Promise<void> {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /**
- * Persists critical events to Prisma database for long-term retention.
+ * Persists critical events to PostgreSQL for long-term retention.
  * This is a fallback for compliance and forensic investigation.
  */
 async function persistCriticalEvent(entry: AuditLogEntry): Promise<void> {
   // Dynamic import to avoid circular dependencies and reduce startup time
-  const { db } = await import("@/prisma/db");
-  
-  await db.auditLog.create({
-    data: {
-      id: entry.id,
-      createdAt: new Date(entry.timestamp),
-      userId: entry.actorId || "",
-      action: entry.eventType,
-      metadata: entry.metadata,
-      ipAddress: entry.ipAddress,
-      userAgent: entry.userAgent,
-      sessionId: entry.sessionId,
-      status: entry.severity,
-      details: JSON.stringify({
-        eventType: entry.eventType,
-        severity: entry.severity,
-        actorLevel: entry.actorLevel,
-        actorEmail: entry.actorEmail,
-        targetId: entry.targetId,
-        targetType: entry.targetType,
-        requestPath: entry.requestPath,
-        requestMethod: entry.requestMethod,
-        correlationId: entry.correlationId,
-        hash: entry.hash,
-        previousHash: entry.previousHash,
-      }),
-    },
+  await db.orm.public.AuditLog.create({
+    id: entry.id,
+    createdAt: new Date(entry.timestamp),
+    userId: entry.actorId,
+    action: entry.eventType,
+    entity: entry.targetType,
+    entityId: entry.targetId,
+    metadata: entry.metadata ? JSON.parse(JSON.stringify(entry.metadata)) : null,
+    ipAddress: entry.ipAddress,
+    userAgent: entry.userAgent,
+    sessionId: entry.sessionId,
+    status: entry.severity,
+    severity: entry.severity === Severity.HIGH ? "ERROR" : entry.severity === Severity.MEDIUM ? "WARNING" : entry.severity,
+    details: JSON.stringify({
+      actorLevel: entry.actorLevel,
+      actorEmail: entry.actorEmail,
+      requestPath: entry.requestPath,
+      requestMethod: entry.requestMethod,
+      correlationId: entry.correlationId,
+      hash: entry.hash,
+      previousHash: entry.previousHash,
+    }),
   });
 }
 
@@ -658,7 +642,8 @@ async function triggerAlert(entry: AuditLogEntry): Promise<void> {
 
   // Write to Redis Pub/Sub channel for real-time consumers (si configuré)
   if (!auditRedis) return;
-  await auditRedis.publish("audit:alerts", JSON.stringify(alertPayload));
+  await auditRedis.connect();
+  await auditRedis.getClient().publish("audit:alerts", JSON.stringify(alertPayload));
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -761,61 +746,65 @@ export interface AuditQueryOptions {
 export async function queryAuditLogs(
   options: AuditQueryOptions = {}
 ): Promise<{ entries: AuditLogEntry[]; total: number }> {
-  const { prisma } = await import("@/lib/prisma");
-  
-  const where: Record<string, unknown> = {};
-  
-  if (options.startDate || options.endDate) {
-    where.createdAt = {};
-    if (options.startDate) (where.createdAt as Record<string, Date>).gte = options.startDate;
-    if (options.endDate) (where.createdAt as Record<string, Date>).lte = options.endDate;
-  }
-  
-  if (options.eventTypes?.length) where.action = { in: options.eventTypes };
-  if (options.severities?.length) where.status = { in: options.severities };
-  if (options.actorId) where.userId = options.actorId;
-  if (options.targetId) where.targetId = options.targetId;
-
-  const [entries, total] = await Promise.all([
-    prisma.auditLog.findMany({
-      where,
-      orderBy: { createdAt: "desc" },
-      take: options.limit || 100,
-      skip: options.offset || 0,
-    }),
-    prisma.auditLog.count({ where }),
-  ]);
-
-  return {
-    entries: entries.map(e => {
-      let parsedDetails: Record<string, unknown> = {};
+  const pageSize = Math.min(Math.max(options.limit ?? 100, 1), 500);
+  const page = Math.floor(Math.max(options.offset ?? 0, 0) / pageSize) + 1;
+  const requestedSeverity = options.severities?.length === 1 ? options.severities[0] : undefined;
+  const serviceSeverity = requestedSeverity === Severity.HIGH ? "ERROR"
+    : requestedSeverity === Severity.MEDIUM ? "WARNING"
+      : requestedSeverity === Severity.LOW ? undefined
+        : requestedSeverity;
+  const result = await getAuditLogs({
+    page,
+    limit: pageSize,
+    orderBy: "createdAt",
+    orderDirection: "desc",
+    filter: {
+      userId: options.actorId,
+      action: options.eventTypes?.length === 1 ? options.eventTypes[0] : undefined,
+      severity: serviceSeverity,
+      startDate: options.startDate,
+      endDate: options.endDate,
+      entityId: options.targetId,
+    },
+  });
+  const entries: AuditLogEntry[] = result.logs
+    .filter((row) => !options.eventTypes?.length || options.eventTypes.includes(row.action as AuditEventType))
+    .filter((row) => {
+      if (!options.severities?.length) return true;
+      const severity = row.severity === "ERROR" ? Severity.HIGH
+        : row.severity === "WARNING" ? Severity.MEDIUM
+          : row.severity as Severity;
+      return options.severities.includes(severity);
+    })
+    .map((row) => {
+      let details: Record<string, unknown> = {};
       try {
-        if (e.details) parsedDetails = JSON.parse(e.details);
-      } catch { /* ignore parse errors */ }
-      
+        if (row.details) details = JSON.parse(row.details) as Record<string, unknown>;
+      } catch { /* Invalid legacy detail payloads are ignored. */ }
       return {
-        id: e.id,
-        timestamp: e.createdAt.toISOString(),
-        eventType: (parsedDetails.eventType || e.action) as AuditEventType,
-        severity: (parsedDetails.severity || e.status) as Severity,
-        actorId: e.userId,
-        actorLevel: (parsedDetails.actorLevel || "GUEST") as RBACLevel,
-        actorEmail: (parsedDetails.actorEmail as string) || null,
-        sessionId: e.sessionId,
-        targetId: e.targetId,
-        targetType: parsedDetails.targetType as string || null,
-        ipAddress: e.ipAddress,
-        userAgent: e.userAgent,
-        requestPath: parsedDetails.requestPath as string || null,
-        requestMethod: parsedDetails.requestMethod as string || null,
-        correlationId: parsedDetails.correlationId as string || null,
-        metadata: (e.metadata as Record<string, unknown>) || {},
-        hash: (parsedDetails.hash as string) || "",
-        previousHash: (parsedDetails.previousHash as string) || null,
+        id: row.id,
+        timestamp: new Date(row.createdAt).toISOString(),
+        eventType: row.action as AuditEventType,
+        severity: row.severity === "ERROR" ? Severity.HIGH
+          : row.severity === "WARNING" ? Severity.MEDIUM
+            : (row.severity ?? "INFO") as Severity,
+        actorId: row.userId,
+        actorLevel: (details.actorLevel ?? "GUEST") as RBACLevel,
+        actorEmail: typeof details.actorEmail === "string" ? details.actorEmail : null,
+        sessionId: row.sessionId,
+        targetId: row.entityId,
+        targetType: row.entity,
+        ipAddress: row.ipAddress,
+        userAgent: row.userAgent,
+        requestPath: typeof details.requestPath === "string" ? details.requestPath : null,
+        requestMethod: typeof details.requestMethod === "string" ? details.requestMethod : null,
+        correlationId: typeof details.correlationId === "string" ? details.correlationId : null,
+        metadata: row.metadata && typeof row.metadata === "object" && !Array.isArray(row.metadata) ? row.metadata as Record<string, unknown> : {},
+        hash: typeof details.hash === "string" ? details.hash : "",
+        previousHash: typeof details.previousHash === "string" ? details.previousHash : null,
       };
-    }),
-    total,
-  };
+    });
+  return { entries, total: result.total };
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -936,10 +925,8 @@ export async function consumeAuditStream(
 
   try {
     // Create consumer group if not exists
-    await auditRedis.xgroup(
-      streamKey,
-      { type: "CREATE", group: groupName, id: "0", options: { MKSTREAM: true } },
-    );
+      await auditRedis.connect();
+      await auditRedis.getClient().xgroup("CREATE", streamKey, groupName, "0", "MKSTREAM");
   } catch {
     // Group may already exist, ignore error
   }
@@ -947,12 +934,8 @@ export async function consumeAuditStream(
   // Read events (blocking for 5 seconds)
   // v1.38.0 : retour typé Promise<unknown[]> — la forme réelle (objet ou tableau)
   // est normalisée par parseXReadGroupResult ci-dessous.
-  const rawMessages = await auditRedis.xreadgroup(
-    groupName,
-    consumerName,
-    streamKey,
-    ">",
-    { count: 10, blockMS: 5000 },
+  const rawMessages = await auditRedis.getClient().xreadgroup(
+    "GROUP", groupName, consumerName, "COUNT", 10, "BLOCK", 5000, "STREAMS", streamKey, ">",
   );
 
   if (!rawMessages) return;
@@ -967,7 +950,7 @@ export async function consumeAuditStream(
         : entryRaw as AuditLogEntry;
       await callback(entry);
       // Acknowledge message
-      await auditRedis.xack(streamKey, groupName, messageId);
+      await auditRedis.getClient().xack(streamKey, groupName, messageId);
     } catch (err) {
       console.error(`[AUDIT-CONSUMER] Failed to process message: ${err}`);
     }

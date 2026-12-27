@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import * as React from "react";
 import {
@@ -11,10 +11,22 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useAdminStepUp } from "@/components/admin/admin-shared/admin-step-up-provider";
 import {
   SortableTableHead,
@@ -298,32 +310,37 @@ export function RoleAssignmentPanel({
           />
         </div>
 
-        <Select
-          value={roleFilter}
-          onChange={(e) => setRoleFilter(e.target.value)}
-          aria-label="Filtrer par rÃ´le"
-        >
-          <option value="ALL">Tous les rÃ´les (2 Ã  6)</option>
-          {MANAGED_ROLES_2_TO_6.map((role) => (
-            <option key={role} value={role}>
-              L{ROLE_LEVELS[role]} â€” {ROLE_META[role].label}
-            </option>
-          ))}
+        <Select value={roleFilter} onValueChange={setRoleFilter}>
+          <SelectTrigger className="w-full" aria-label="Filtrer par rôle">
+            <SelectValue placeholder="Filtrer par rôle" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="ALL">Tous les rôles (2 à 6)</SelectItem>
+            {MANAGED_ROLES_2_TO_6.map((role) => (
+              <SelectItem key={role} value={role}>
+                L{ROLE_LEVELS[role]} — {ROLE_META[role].label}
+              </SelectItem>
+            ))}
+          </SelectContent>
         </Select>
 
         <Select
           value={statusFilter}
-          onChange={(e) =>
+          onValueChange={(value) =>
             setStatusFilter(
-              e.target.value as "ALL" | "ACTIVE" | "BLOCKED" | "UNVERIFIED",
+              value as "ALL" | "ACTIVE" | "BLOCKED" | "UNVERIFIED",
             )
           }
-          aria-label="Filtrer par statut"
         >
-          <option value="ALL">Tous les statuts ({rows.length})</option>
-          <option value="ACTIVE">Actifs uniquement</option>
-          <option value="BLOCKED">BloquÃ©s uniquement</option>
-          <option value="UNVERIFIED">Ã€ valider / dÃ©rive</option>
+          <SelectTrigger className="w-full" aria-label="Filtrer par statut">
+            <SelectValue placeholder="Filtrer par statut" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="ALL">Tous les statuts ({rows.length})</SelectItem>
+            <SelectItem value="ACTIVE">Actifs uniquement</SelectItem>
+            <SelectItem value="BLOCKED">Bloqués uniquement</SelectItem>
+            <SelectItem value="UNVERIFIED">À valider / dérive</SelectItem>
+          </SelectContent>
         </Select>
       </div>
 
@@ -405,7 +422,10 @@ export function RoleAssignmentPanel({
                       <div className="flex flex-col items-start gap-1">
                         <RoleBadge role={row.effectiveRole} />
                         {row.hasRoleDrift ? (
-                          <Badge variant="warning">
+                          <Badge
+                            variant="outline"
+                            className="border-amber-500/50 bg-amber-500/10 text-amber-700 dark:text-amber-400"
+                          >
                             DÃ©rive User: {row.userRole}
                           </Badge>
                         ) : null}
@@ -426,12 +446,20 @@ export function RoleAssignmentPanel({
                     <TableCell>
                       <div className="space-y-1">
                         {row.hasPersistedAssignment && !row.hasRoleDrift ? (
-                          <Badge variant="success">
+                          <Badge
+                            variant="outline"
+                            className="border-emerald-500/50 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                          >
                             <ShieldCheck className="h-3 w-3" aria-hidden="true" />
                             ValidÃ©
                           </Badge>
                         ) : (
-                          <Badge variant="warning">Ã€ valider</Badge>
+                          <Badge
+                            variant="outline"
+                            className="border-amber-500/50 bg-amber-500/10 text-amber-700 dark:text-amber-400"
+                          >
+                            Ã€ valider
+                          </Badge>
                         )}
                         <div>
                           <DateCell iso={row.lastVerifiedAt} />
@@ -549,160 +577,190 @@ export function RoleAssignmentPanel({
       {/* Modale SUPER_ADMIN : Attribuer / modifier un rÃ´le */}
       <Dialog
         open={assignModalOpen}
-        onClose={() => setAssignModalOpen(false)}
-        title="Attribuer et valider un rÃ´le"
-        description="RÃ©servÃ© au SUPER_ADMIN. L'attribution met Ã  jour User.role et valide RoleAssignment."
+        onOpenChange={(open) => {
+          if (!open) setAssignModalOpen(false);
+        }}
       >
-        <form onSubmit={submitAssign} className="space-y-4">
-          <div className="space-y-1.5">
-            <Label htmlFor="assign-user-select">Compte cible</Label>
-            <Select
-              id="assign-user-select"
-              value={assignUserId}
-              onChange={(e) => setAssignUserId(e.target.value)}
-              required
-            >
-              {assignableAccounts.map((acc) => (
-                <option key={acc.userId} value={acc.userId}>
-                  {acc.name || acc.email} ({acc.email}) â€” actuel : {acc.currentRole}
-                </option>
-              ))}
-            </Select>
-          </div>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Attribuer et valider un rÃ´le</DialogTitle>
+            <DialogDescription>
+              RÃ©servÃ© au SUPER_ADMIN. L&apos;attribution met Ã  jour User.role et valide RoleAssignment.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={submitAssign} className="space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="assign-user-select">Compte cible</Label>
+              <Select
+                value={assignUserId}
+                onValueChange={setAssignUserId}
+                required
+              >
+                <SelectTrigger id="assign-user-select" className="w-full">
+                  <SelectValue placeholder="Sélectionner un compte" />
+                </SelectTrigger>
+                <SelectContent>
+                  {assignableAccounts.map((acc) => (
+                    <SelectItem key={acc.userId} value={acc.userId}>
+                      {acc.name || acc.email} ({acc.email}) — actuel : {acc.currentRole}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
 
-          <div className="space-y-1.5">
-            <Label htmlFor="assign-role-select">RÃ´le cible (niveaux 2 Ã  6)</Label>
-            <Select
-              id="assign-role-select"
-              value={assignTargetRole}
-              onChange={(e) =>
-                setAssignTargetRole(e.target.value as ManagedRole | "USER")
-              }
-              required
-            >
-              {MANAGED_ROLES_2_TO_6.map((role) => (
-                <option key={role} value={role}>
-                  L{ROLE_LEVELS[role]} â€” {ROLE_META[role].label} ({role})
-                </option>
-              ))}
-              <option value="USER">L7 â€” RÃ©trograder vers Utilisateur (USER)</option>
-            </Select>
-          </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="assign-role-select">RÃ´le cible (niveaux 2 Ã  6)</Label>
+              <Select
+                value={assignTargetRole}
+                onValueChange={(value) =>
+                  setAssignTargetRole(value as ManagedRole | "USER")
+                }
+                required
+              >
+                <SelectTrigger id="assign-role-select" className="w-full">
+                  <SelectValue placeholder="Sélectionner un rôle" />
+                </SelectTrigger>
+                <SelectContent>
+                  {MANAGED_ROLES_2_TO_6.map((role) => (
+                    <SelectItem key={role} value={role}>
+                      L{ROLE_LEVELS[role]} — {ROLE_META[role].label} ({role})
+                    </SelectItem>
+                  ))}
+                  <SelectItem value="USER">
+                    L7 — Rétrograder vers Utilisateur (USER)
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
 
-          <div className="space-y-1.5">
-            <Label htmlFor="assign-reason-input">Note d&apos;audit (optionnel)</Label>
-            <Input
-              id="assign-reason-input"
-              value={assignReason}
-              onChange={(e) => setAssignReason(e.target.value)}
-              placeholder="Ex. Nomination Ã©quipe livraison secteur nord"
-            />
-          </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="assign-reason-input">Note d&apos;audit (optionnel)</Label>
+              <Input
+                id="assign-reason-input"
+                value={assignReason}
+                onChange={(e) => setAssignReason(e.target.value)}
+                placeholder="Ex. Nomination Ã©quipe livraison secteur nord"
+              />
+            </div>
 
-          <div className="flex items-center justify-end gap-2 pt-2">
-            <Button
-              type="button"
-              variant="outline"
-              autoFocus
-              onClick={() => setAssignModalOpen(false)}
-            >
-              Annuler
-            </Button>
-            <Button type="submit" disabled={isPending || !assignUserId}>
-              {isPending ? "Validationâ€¦" : "Confirmer l'attribution"}
-            </Button>
-          </div>
-        </form>
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <Button
+                type="button"
+                variant="outline"
+                autoFocus
+                onClick={() => setAssignModalOpen(false)}
+              >
+                Annuler
+              </Button>
+              <Button type="submit" disabled={isPending || !assignUserId}>
+                {isPending ? "Validationâ€¦" : "Confirmer l'attribution"}
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
       </Dialog>
 
       {/* Modale Bloquer l'attribution d'un compte */}
       <Dialog
         open={Boolean(blockTarget)}
-        onClose={() => setBlockTarget(null)}
-        title="Bloquer l'attribution de rÃ´le"
-        description={
-          blockTarget
-            ? `Compte : ${blockTarget.email} (${blockTarget.effectiveRole})`
-            : undefined
-        }
+        onOpenChange={(open) => {
+          if (!open) setBlockTarget(null);
+        }}
       >
-        <form onSubmit={submitBlock} className="space-y-4">
-          <div className="space-y-1.5">
-            <Label htmlFor="block-reason-input">Motif du blocage</Label>
-            <Input
-              id="block-reason-input"
-              required
-              minLength={3}
-              value={blockReason}
-              onChange={(e) => setBlockReason(e.target.value)}
-              placeholder="Ex. Suspension prÃ©ventive suite Ã  anomalie"
-            />
-          </div>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Bloquer l&apos;attribution de rÃ´le</DialogTitle>
+            {blockTarget ? (
+              <DialogDescription>
+                Compte : {blockTarget.email} ({blockTarget.effectiveRole})
+              </DialogDescription>
+            ) : null}
+          </DialogHeader>
+          <form onSubmit={submitBlock} className="space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="block-reason-input">Motif du blocage</Label>
+              <Input
+                id="block-reason-input"
+                required
+                minLength={3}
+                value={blockReason}
+                onChange={(e) => setBlockReason(e.target.value)}
+                placeholder="Ex. Suspension prÃ©ventive suite Ã  anomalie"
+              />
+            </div>
 
-          <div className="space-y-1.5">
-            <Label htmlFor="block-until-input">
-              BloquÃ© jusqu&apos;au (optionnel, vide = permanent)
-            </Label>
-            <Input
-              id="block-until-input"
-              type="datetime-local"
-              value={blockUntil}
-              onChange={(e) => setBlockUntil(e.target.value)}
-            />
-          </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="block-until-input">
+                BloquÃ© jusqu&apos;au (optionnel, vide = permanent)
+              </Label>
+              <Input
+                id="block-until-input"
+                type="datetime-local"
+                value={blockUntil}
+                onChange={(e) => setBlockUntil(e.target.value)}
+              />
+            </div>
 
-          <div className="flex items-center justify-end gap-2 pt-2">
-            <Button
-              type="button"
-              variant="outline"
-              autoFocus
-              onClick={() => setBlockTarget(null)}
-            >
-              Annuler
-            </Button>
-            <Button type="submit" variant="destructive" disabled={isPending}>
-              {isPending ? "Blocageâ€¦" : "Confirmer le blocage"}
-            </Button>
-          </div>
-        </form>
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <Button
+                type="button"
+                variant="outline"
+                autoFocus
+                onClick={() => setBlockTarget(null)}
+              >
+                Annuler
+              </Button>
+              <Button type="submit" variant="destructive" disabled={isPending}>
+                {isPending ? "Blocageâ€¦" : "Confirmer le blocage"}
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
       </Dialog>
 
       {/* Modale DÃ©bloquer l'attribution d'un compte */}
       <Dialog
         open={Boolean(unblockTarget)}
-        onClose={() => setUnblockTarget(null)}
-        title="DÃ©bloquer l'attribution de rÃ´le"
-        description={
-          unblockTarget
-            ? `Compte : ${unblockTarget.email} (${unblockTarget.effectiveRole})`
-            : undefined
-        }
+        onOpenChange={(open) => {
+          if (!open) setUnblockTarget(null);
+        }}
       >
-        <form onSubmit={submitUnblock} className="space-y-4">
-          <div className="space-y-1.5">
-            <Label htmlFor="unblock-reason-input">Note de dÃ©blocage (optionnel)</Label>
-            <Input
-              id="unblock-reason-input"
-              value={unblockReason}
-              onChange={(e) => setUnblockReason(e.target.value)}
-              placeholder="Ex. VÃ©rification complÃ©tÃ©e"
-            />
-          </div>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>DÃ©bloquer l&apos;attribution de rÃ´le</DialogTitle>
+            {unblockTarget ? (
+              <DialogDescription>
+                Compte : {unblockTarget.email} ({unblockTarget.effectiveRole})
+              </DialogDescription>
+            ) : null}
+          </DialogHeader>
+          <form onSubmit={submitUnblock} className="space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="unblock-reason-input">Note de dÃ©blocage (optionnel)</Label>
+              <Input
+                id="unblock-reason-input"
+                value={unblockReason}
+                onChange={(e) => setUnblockReason(e.target.value)}
+                placeholder="Ex. VÃ©rification complÃ©tÃ©e"
+              />
+            </div>
 
-          <div className="flex items-center justify-end gap-2 pt-2">
-            <Button
-              type="button"
-              variant="outline"
-              autoFocus
-              onClick={() => setUnblockTarget(null)}
-            >
-              Annuler
-            </Button>
-            <Button type="submit" disabled={isPending}>
-              {isPending ? "DÃ©blocageâ€¦" : "Confirmer le dÃ©blocage"}
-            </Button>
-          </div>
-        </form>
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <Button
+                type="button"
+                variant="outline"
+                autoFocus
+                onClick={() => setUnblockTarget(null)}
+              >
+                Annuler
+              </Button>
+              <Button type="submit" disabled={isPending}>
+                {isPending ? "DÃ©blocageâ€¦" : "Confirmer le dÃ©blocage"}
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
       </Dialog>
     </section>
   );

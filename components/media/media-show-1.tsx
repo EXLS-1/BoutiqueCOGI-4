@@ -11,39 +11,39 @@ export type MediaShowImage = {
 
 export const MEDIA_SHOW_IMAGES: readonly MediaShowImage[] = [
   {
-    src: "/media/pict01.webp",
+    src: "/media/pict14 (1).webp",
     alt: "Robe longue fuchsia à volants et sequins, présentée de face et de dos.",
   },
   {
-    src: "/media/pict02.webp",
+    src: "/media/pict14 (2).webp",
     alt: "Robe longue vert canard à volants et sequins, présentée de face et de dos.",
   },
   {
-    src: "/media/pict03.webp",
+    src: "/media/pict14 (3).webp",
     alt: "Robe longue rose poudré à volants et jupe à sequins.",
   },
   {
-    src: "/media/pict04.webp",
+    src: "/media/pict14 (4).webp",
     alt: "Robe longue camel à volants et jupe à sequins.",
   },
   {
-    src: "/media/pict05.webp",
+    src: "/media/pict14 (5).webp",
     alt: "Robe longue noire à volants et sequins.",
   },
   {
-    src: "/media/pict06.webp",
+    src: "/media/pict14 (6).webp",
     alt: "Robe longue brune satinée à manches bouffantes.",
   },
   {
-    src: "/media/pict07.webp",
+    src: "/media/pict14 (7).webp",
     alt: "Robe blanche à manches bouffantes, nouée à la taille.",
   },
   {
-    src: "/media/pict12.webp",
+    src: "/media/pict14 (8).webp",
     alt: "Robe longue champagne à volants et jupe à sequins.",
   },
   {
-    src: "/media/pict13.webp",
+    src: "/media/pict14 (9).webp",
     alt: "Robe longue vert olive à volants et sequins.",
   },
 ];
@@ -318,11 +318,10 @@ export function MediaShow1({
                   >
                     <span
                       aria-hidden="true"
-                      className={`size-2.5 rounded-full transition-[width,border-radius] ${
-                        index === currentIndex
-                          ? "w-5 rounded-full bg-cyan-700"
-                          : "bg-slate-400"
-                      }`}
+                      className={`size-2.5 rounded-full transition-[width,border-radius] ${index === currentIndex
+                        ? "w-5 rounded-full bg-cyan-700"
+                        : "bg-slate-400"
+                        }`}
                     />
                   </button>
                 ))}
