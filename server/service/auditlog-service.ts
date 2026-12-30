@@ -24,6 +24,7 @@ import {
 import { generateUUIDv7, isValidUuidV7 } from "@/lib/utils/uuid";
 import { currentUser } from "@clerk/nextjs/server";
 import { getCurrentUserWithRole } from "@/lib/rbac/rbac-server";
+import { enqueueAuditOutbox } from "@/server/service/audit-outbox-service";
 
 // ─────────────────────────────────────────────
 // WHITELISTS & TYPES
@@ -563,7 +564,11 @@ export async function logAudit(data: LogAuditInput): Promise<void> {
           : null,
     };
 
-    await getAuditCollection().create(payload);
+    await enqueueAuditOutbox(
+      payload.id,
+      payload.action,
+      payload as unknown as Record<string, unknown>,
+    );
   } catch (error) {
     const errorMsg = normalizeErrorMessage(error);
     const actionLabel =

@@ -1,0 +1,1938 @@
+[
+  {
+    "id": "createNativeEnumType.AuditApprovalDecisionValue",
+    "label": "Create enum type \"AuditApprovalDecisionValue\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "type",
+        "name": "AuditApprovalDecisionValue"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "create enum type \"AuditApprovalDecisionValue\"",
+        "sql": "CREATE TYPE \"public\".\"AuditApprovalDecisionValue\" AS ENUM ('APPROVED', 'REJECTED')",
+        "params": []
+      }
+    ],
+    "postcheck": []
+  },
+  {
+    "id": "createNativeEnumType.SecurityAlertStatus",
+    "label": "Create enum type \"SecurityAlertStatus\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "type",
+        "name": "SecurityAlertStatus"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "create enum type \"SecurityAlertStatus\"",
+        "sql": "CREATE TYPE \"public\".\"SecurityAlertStatus\" AS ENUM ('OPEN', 'ACKNOWLEDGED', 'RESOLVED', 'CLOSED')",
+        "params": []
+      }
+    ],
+    "postcheck": []
+  },
+  {
+    "id": "createNativeEnumType.SecurityIncidentStatus",
+    "label": "Create enum type \"SecurityIncidentStatus\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "type",
+        "name": "SecurityIncidentStatus"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "create enum type \"SecurityIncidentStatus\"",
+        "sql": "CREATE TYPE \"public\".\"SecurityIncidentStatus\" AS ENUM ('OPEN', 'INVESTIGATING', 'CONTAINED', 'RESOLVED', 'CLOSED')",
+        "params": []
+      }
+    ],
+    "postcheck": []
+  },
+  {
+    "id": "dropIndex.audit_approval_policy.audit_approval_policy_policyName_idx_211c075b",
+    "label": "Drop index \"audit_approval_policy_policyName_idx_211c075b\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "audit_approval_policy_policyName_idx_211c075b",
+        "table": "audit_approval_policy"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"audit_approval_policy_policyName_idx_211c075b\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"audit_approval_policy_policyName_idx_211c075b\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"audit_approval_policy_policyName_idx_211c075b\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop index \"audit_approval_policy_policyName_idx_211c075b\"",
+        "sql": "DROP INDEX \"public\".\"audit_approval_policy_policyName_idx_211c075b\"",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"audit_approval_policy_policyName_idx_211c075b\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"audit_approval_policy_policyName_idx_211c075b\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"audit_approval_policy_policyName_idx_211c075b\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropIndex.audit_approval_request.audit_approval_request_approvalToken_idx_8963c02d",
+    "label": "Drop index \"audit_approval_request_approvalToken_idx_8963c02d\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "audit_approval_request_approvalToken_idx_8963c02d",
+        "table": "audit_approval_request"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"audit_approval_request_approvalToken_idx_8963c02d\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"audit_approval_request_approvalToken_idx_8963c02d\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"audit_approval_request_approvalToken_idx_8963c02d\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop index \"audit_approval_request_approvalToken_idx_8963c02d\"",
+        "sql": "DROP INDEX \"public\".\"audit_approval_request_approvalToken_idx_8963c02d\"",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"audit_approval_request_approvalToken_idx_8963c02d\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"audit_approval_request_approvalToken_idx_8963c02d\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"audit_approval_request_approvalToken_idx_8963c02d\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropIndex.coupon_usage.coupon_usage_orderId_idx_d284871b",
+    "label": "Drop index \"coupon_usage_orderId_idx_d284871b\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "coupon_usage_orderId_idx_d284871b",
+        "table": "coupon_usage"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"coupon_usage_orderId_idx_d284871b\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"coupon_usage_orderId_idx_d284871b\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"coupon_usage_orderId_idx_d284871b\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop index \"coupon_usage_orderId_idx_d284871b\"",
+        "sql": "DROP INDEX \"public\".\"coupon_usage_orderId_idx_d284871b\"",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"coupon_usage_orderId_idx_d284871b\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"coupon_usage_orderId_idx_d284871b\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"coupon_usage_orderId_idx_d284871b\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropIndex.product_type_config.product_type_config_type_idx_b6b604ea",
+    "label": "Drop index \"product_type_config_type_idx_b6b604ea\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "product_type_config_type_idx_b6b604ea",
+        "table": "product_type_config"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"product_type_config_type_idx_b6b604ea\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"product_type_config_type_idx_b6b604ea\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"product_type_config_type_idx_b6b604ea\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop index \"product_type_config_type_idx_b6b604ea\"",
+        "sql": "DROP INDEX \"public\".\"product_type_config_type_idx_b6b604ea\"",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"product_type_config_type_idx_b6b604ea\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"product_type_config_type_idx_b6b604ea\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"product_type_config_type_idx_b6b604ea\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropIndex.stocks.stocks_productId_idx_5858600a",
+    "label": "Drop index \"stocks_productId_idx_5858600a\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "stocks_productId_idx_5858600a",
+        "table": "stocks"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"stocks_productId_idx_5858600a\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"stocks_productId_idx_5858600a\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"stocks_productId_idx_5858600a\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop index \"stocks_productId_idx_5858600a\"",
+        "sql": "DROP INDEX \"public\".\"stocks_productId_idx_5858600a\"",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"stocks_productId_idx_5858600a\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"stocks_productId_idx_5858600a\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"stocks_productId_idx_5858600a\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropIndex.variant_attribute_config.variant_attribute_config_attribute_idx_43029737",
+    "label": "Drop index \"variant_attribute_config_attribute_idx_43029737\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "variant_attribute_config_attribute_idx_43029737",
+        "table": "variant_attribute_config"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"variant_attribute_config_attribute_idx_43029737\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"variant_attribute_config_attribute_idx_43029737\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"variant_attribute_config_attribute_idx_43029737\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop index \"variant_attribute_config_attribute_idx_43029737\"",
+        "sql": "DROP INDEX \"public\".\"variant_attribute_config_attribute_idx_43029737\"",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"variant_attribute_config_attribute_idx_43029737\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"variant_attribute_config_attribute_idx_43029737\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"variant_attribute_config_attribute_idx_43029737\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropIndex.wishlist_config.wishlist_config_feature_idx_f1344f9f",
+    "label": "Drop index \"wishlist_config_feature_idx_f1344f9f\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "wishlist_config_feature_idx_f1344f9f",
+        "table": "wishlist_config"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"wishlist_config_feature_idx_f1344f9f\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"wishlist_config_feature_idx_f1344f9f\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"wishlist_config_feature_idx_f1344f9f\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop index \"wishlist_config_feature_idx_f1344f9f\"",
+        "sql": "DROP INDEX \"public\".\"wishlist_config_feature_idx_f1344f9f\"",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"wishlist_config_feature_idx_f1344f9f\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"wishlist_config_feature_idx_f1344f9f\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"wishlist_config_feature_idx_f1344f9f\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.audit_approval_decision",
+    "label": "Create table \"audit_approval_decision\"",
+    "summary": "Creates table \"audit_approval_decision\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "audit_approval_decision"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"audit_approval_decision\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"audit_approval_decision\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"audit_approval_decision\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"audit_approval_decision\"",
+        "sql": "CREATE TABLE \"public\".\"audit_approval_decision\" (\n  \"approverId\" text NOT NULL,\n  \"approverLevel\" int4 NOT NULL,\n  \"approverRole\" text NOT NULL,\n  \"decidedAt\" timestamptz(6) DEFAULT (now()) NOT NULL,\n  \"decision\" \"AuditApprovalDecisionValue\" NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"reason\" text,\n  \"requestId\" uuid NOT NULL,\n  CONSTRAINT \"audit_approval_decision_pkey\" PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"audit_approval_decision\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"audit_approval_decision\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"audit_approval_decision\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.audit_chain_head",
+    "label": "Create table \"audit_chain_head\"",
+    "summary": "Creates table \"audit_chain_head\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "audit_chain_head"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"audit_chain_head\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"audit_chain_head\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"audit_chain_head\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"audit_chain_head\"",
+        "sql": "CREATE TABLE \"public\".\"audit_chain_head\" (\n  \"id\" uuid NOT NULL,\n  \"lastEventId\" uuid,\n  \"lastHash\" character varying(64),\n  \"sequence\" int8 DEFAULT '0'::int8 NOT NULL,\n  \"streamId\" character varying(120) NOT NULL,\n  \"updatedAt\" timestamptz(6) NOT NULL,\n  CONSTRAINT \"audit_chain_head_pkey\" PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"audit_chain_head\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"audit_chain_head\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"audit_chain_head\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.audit_integrity_check",
+    "label": "Create table \"audit_integrity_check\"",
+    "summary": "Creates table \"audit_integrity_check\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "audit_integrity_check"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"audit_integrity_check\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"audit_integrity_check\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"audit_integrity_check\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"audit_integrity_check\"",
+        "sql": "CREATE TABLE \"public\".\"audit_integrity_check\" (\n  \"checkedAt\" timestamptz(6) DEFAULT (now()) NOT NULL,\n  \"details\" jsonb,\n  \"eventsChecked\" int4 NOT NULL,\n  \"firstInvalidEventId\" uuid,\n  \"fromSequence\" int8 NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"streamId\" character varying(120) NOT NULL,\n  \"toSequence\" int8 NOT NULL,\n  \"valid\" bool NOT NULL,\n  CONSTRAINT \"audit_integrity_check_pkey\" PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"audit_integrity_check\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"audit_integrity_check\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"audit_integrity_check\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.security_alert",
+    "label": "Create table \"security_alert\"",
+    "summary": "Creates table \"security_alert\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "security_alert"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"security_alert\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"security_alert\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"security_alert\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"security_alert\"",
+        "sql": "CREATE TABLE \"public\".\"security_alert\" (\n  \"acknowledgedAt\" timestamptz(6),\n  \"actorId\" character varying(120),\n  \"description\" text,\n  \"evidence\" jsonb NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"ipAddress\" character varying(45),\n  \"openedAt\" timestamptz(6) DEFAULT (now()) NOT NULL,\n  \"resolvedAt\" timestamptz(6),\n  \"ruleId\" uuid NOT NULL,\n  \"severity\" \"AuditSeverity\" NOT NULL,\n  \"status\" \"SecurityAlertStatus\" DEFAULT 'OPEN'::\"SecurityAlertStatus\" NOT NULL,\n  \"title\" character varying(255) NOT NULL,\n  \"traceId\" character varying(120),\n  CONSTRAINT \"security_alert_pkey\" PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"security_alert\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"security_alert\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"security_alert\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.security_incident",
+    "label": "Create table \"security_incident\"",
+    "summary": "Creates table \"security_incident\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "security_incident"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"security_incident\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"security_incident\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"security_incident\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"security_incident\"",
+        "sql": "CREATE TABLE \"public\".\"security_incident\" (\n  \"alertId\" uuid NOT NULL,\n  \"assigneeId\" character varying(120),\n  \"id\" uuid NOT NULL,\n  \"openedAt\" timestamptz(6) DEFAULT (now()) NOT NULL,\n  \"resolution\" text,\n  \"resolvedAt\" timestamptz(6),\n  \"status\" \"SecurityIncidentStatus\" DEFAULT 'OPEN'::\"SecurityIncidentStatus\" NOT NULL,\n  \"summary\" text NOT NULL,\n  \"updatedAt\" timestamptz(6) NOT NULL,\n  CONSTRAINT \"security_incident_pkey\" PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"security_incident\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"security_incident\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"security_incident\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.security_rule",
+    "label": "Create table \"security_rule\"",
+    "summary": "Creates table \"security_rule\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "security_rule"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"security_rule\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"security_rule\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"security_rule\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"security_rule\"",
+        "sql": "CREATE TABLE \"public\".\"security_rule\" (\n  \"config\" jsonb NOT NULL,\n  \"createdAt\" timestamptz(6) DEFAULT (now()) NOT NULL,\n  \"description\" text,\n  \"enabled\" bool DEFAULT true NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"name\" character varying(120) NOT NULL,\n  \"severity\" \"AuditSeverity\" DEFAULT 'WARNING'::\"AuditSeverity\" NOT NULL,\n  \"updatedAt\" timestamptz(6) NOT NULL,\n  CONSTRAINT \"security_rule_pkey\" PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"security_rule\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"security_rule\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"security_rule\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "column.public.audit_outbox.deadLetteredAt",
+    "label": "Add column \"deadLetteredAt\" to \"audit_outbox\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "deadLetteredAt",
+        "table": "audit_outbox"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"deadLetteredAt\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "audit_outbox",
+          "deadLetteredAt"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"deadLetteredAt\" on \"audit_outbox\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"deadLetteredAt\"",
+        "sql": "ALTER TABLE \"public\".\"audit_outbox\" ADD COLUMN \"deadLetteredAt\" timestamptz(6)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"deadLetteredAt\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "audit_outbox",
+          "deadLetteredAt"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"deadLetteredAt\" on \"audit_outbox\""
+        }
+      },
+      {
+        "description": "verify column \"deadLetteredAt\" has type \"timestamp(6) with time zone\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "audit_outbox",
+          "deadLetteredAt",
+          "timestamp(6) with time zone"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.audit_outbox.eventId",
+    "label": "Add column \"eventId\" to \"audit_outbox\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "eventId",
+        "table": "audit_outbox"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"eventId\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "audit_outbox",
+          "eventId"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"eventId\" on \"audit_outbox\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"eventId\"",
+        "sql": "ALTER TABLE \"public\".\"audit_outbox\" ADD COLUMN \"eventId\" uuid"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"eventId\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "audit_outbox",
+          "eventId"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"eventId\" on \"audit_outbox\""
+        }
+      },
+      {
+        "description": "verify column \"eventId\" has type \"uuid\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "audit_outbox",
+          "eventId",
+          "uuid"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.audit_outbox.eventType",
+    "label": "Add column \"eventType\" to \"audit_outbox\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "eventType",
+        "table": "audit_outbox"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"eventType\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "audit_outbox",
+          "eventType"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"eventType\" on \"audit_outbox\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"eventType\"",
+        "sql": "ALTER TABLE \"public\".\"audit_outbox\" ADD COLUMN \"eventType\" character varying(120) DEFAULT 'LEGACY_AUDIT_EVENT' NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"eventType\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "audit_outbox",
+          "eventType"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"eventType\" on \"audit_outbox\""
+        }
+      },
+      {
+        "description": "verify column \"eventType\" has type \"character varying(120)\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "audit_outbox",
+          "eventType",
+          "character varying(120)"
+        ]
+      },
+      {
+        "description": "verify column \"eventType\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "audit_outbox",
+          "eventType",
+          "NO"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.audit_outbox.lockedBy",
+    "label": "Add column \"lockedBy\" to \"audit_outbox\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "lockedBy",
+        "table": "audit_outbox"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"lockedBy\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "audit_outbox",
+          "lockedBy"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"lockedBy\" on \"audit_outbox\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"lockedBy\"",
+        "sql": "ALTER TABLE \"public\".\"audit_outbox\" ADD COLUMN \"lockedBy\" character varying(120)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"lockedBy\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "audit_outbox",
+          "lockedBy"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"lockedBy\" on \"audit_outbox\""
+        }
+      },
+      {
+        "description": "verify column \"lockedBy\" has type \"character varying(120)\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "audit_outbox",
+          "lockedBy",
+          "character varying(120)"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.audit_outbox.lockedUntil",
+    "label": "Add column \"lockedUntil\" to \"audit_outbox\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "lockedUntil",
+        "table": "audit_outbox"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"lockedUntil\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "audit_outbox",
+          "lockedUntil"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"lockedUntil\" on \"audit_outbox\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"lockedUntil\"",
+        "sql": "ALTER TABLE \"public\".\"audit_outbox\" ADD COLUMN \"lockedUntil\" timestamptz(6)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"lockedUntil\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "audit_outbox",
+          "lockedUntil"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"lockedUntil\" on \"audit_outbox\""
+        }
+      },
+      {
+        "description": "verify column \"lockedUntil\" has type \"timestamp(6) with time zone\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "audit_outbox",
+          "lockedUntil",
+          "timestamp(6) with time zone"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.audit_outbox.schemaVersion",
+    "label": "Add column \"schemaVersion\" to \"audit_outbox\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "schemaVersion",
+        "table": "audit_outbox"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"schemaVersion\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "audit_outbox",
+          "schemaVersion"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"schemaVersion\" on \"audit_outbox\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"schemaVersion\"",
+        "sql": "ALTER TABLE \"public\".\"audit_outbox\" ADD COLUMN \"schemaVersion\" int4 DEFAULT 1 NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"schemaVersion\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "audit_outbox",
+          "schemaVersion"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"schemaVersion\" on \"audit_outbox\""
+        }
+      },
+      {
+        "description": "verify column \"schemaVersion\" has type \"integer\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "audit_outbox",
+          "schemaVersion",
+          "integer"
+        ]
+      },
+      {
+        "description": "verify column \"schemaVersion\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "audit_outbox",
+          "schemaVersion",
+          "NO"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.audit_approval_decision.audit_approval_decision_request_approver_key",
+    "label": "Add unique constraint on \"audit_approval_decision\" (requestId, approverId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "audit_approval_decision_request_approver_key",
+        "table": "audit_approval_decision"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"audit_approval_decision_request_approver_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "audit_approval_decision_request_approver_key",
+          "public",
+          "\"public\".\"audit_approval_decision\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"audit_approval_decision_request_approver_key\" on \"audit_approval_decision\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"audit_approval_decision_request_approver_key\"",
+        "sql": "ALTER TABLE \"public\".\"audit_approval_decision\" ADD CONSTRAINT \"audit_approval_decision_request_approver_key\" UNIQUE (\"requestId\", \"approverId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"audit_approval_decision_request_approver_key\" exists on (requestId, approverId)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "audit_approval_decision_request_approver_key",
+          "public",
+          "\"public\".\"audit_approval_decision\"",
+          "u",
+          "[\"requestId\",\"approverId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.audit_chain_head.audit_chain_head_streamId_key",
+    "label": "Add unique constraint on \"audit_chain_head\" (streamId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "audit_chain_head_streamId_key",
+        "table": "audit_chain_head"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"audit_chain_head_streamId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "audit_chain_head_streamId_key",
+          "public",
+          "\"public\".\"audit_chain_head\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"audit_chain_head_streamId_key\" on \"audit_chain_head\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"audit_chain_head_streamId_key\"",
+        "sql": "ALTER TABLE \"public\".\"audit_chain_head\" ADD CONSTRAINT \"audit_chain_head_streamId_key\" UNIQUE (\"streamId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"audit_chain_head_streamId_key\" exists on (streamId)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "audit_chain_head_streamId_key",
+          "public",
+          "\"public\".\"audit_chain_head\"",
+          "u",
+          "[\"streamId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.audit_outbox.audit_outbox_eventId_key",
+    "label": "Add unique constraint on \"audit_outbox\" (eventId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "audit_outbox_eventId_key",
+        "table": "audit_outbox"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"audit_outbox_eventId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "audit_outbox_eventId_key",
+          "public",
+          "\"public\".\"audit_outbox\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"audit_outbox_eventId_key\" on \"audit_outbox\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"audit_outbox_eventId_key\"",
+        "sql": "ALTER TABLE \"public\".\"audit_outbox\" ADD CONSTRAINT \"audit_outbox_eventId_key\" UNIQUE (\"eventId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"audit_outbox_eventId_key\" exists on (eventId)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "audit_outbox_eventId_key",
+          "public",
+          "\"public\".\"audit_outbox\"",
+          "u",
+          "[\"eventId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.security_rule.security_rule_name_key",
+    "label": "Add unique constraint on \"security_rule\" (name)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "security_rule_name_key",
+        "table": "security_rule"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"security_rule_name_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "security_rule_name_key",
+          "public",
+          "\"public\".\"security_rule\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"security_rule_name_key\" on \"security_rule\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"security_rule_name_key\"",
+        "sql": "ALTER TABLE \"public\".\"security_rule\" ADD CONSTRAINT \"security_rule_name_key\" UNIQUE (\"name\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"security_rule_name_key\" exists on (name)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "security_rule_name_key",
+          "public",
+          "\"public\".\"security_rule\"",
+          "u",
+          "[\"name\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.audit_approval_decision.audit_approval_decision_requestId_idx_fd667f92",
+    "label": "Create index \"audit_approval_decision_requestId_idx_fd667f92\" on \"audit_approval_decision\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "audit_approval_decision_requestId_idx_fd667f92",
+        "table": "audit_approval_decision"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"audit_approval_decision_requestId_idx_fd667f92\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"audit_approval_decision_requestId_idx_fd667f92\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"audit_approval_decision_requestId_idx_fd667f92\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"audit_approval_decision_requestId_idx_fd667f92\"",
+        "sql": "CREATE INDEX \"audit_approval_decision_requestId_idx_fd667f92\" ON \"public\".\"audit_approval_decision\" (\"requestId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"audit_approval_decision_requestId_idx_fd667f92\" exists on \"audit_approval_decision\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"audit_approval_decision_requestId_idx_fd667f92\"",
+          "i",
+          "I",
+          "\"public\".\"audit_approval_decision\"",
+          "btree",
+          "[\"requestId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.audit_approval_decision.audit_approval_decision_request_decided_idx_c91f7014",
+    "label": "Create index \"audit_approval_decision_request_decided_idx_c91f7014\" on \"audit_approval_decision\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "audit_approval_decision_request_decided_idx_c91f7014",
+        "table": "audit_approval_decision"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"audit_approval_decision_request_decided_idx_c91f7014\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"audit_approval_decision_request_decided_idx_c91f7014\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"audit_approval_decision_request_decided_idx_c91f7014\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"audit_approval_decision_request_decided_idx_c91f7014\"",
+        "sql": "CREATE INDEX \"audit_approval_decision_request_decided_idx_c91f7014\" ON \"public\".\"audit_approval_decision\" (\"requestId\", \"decidedAt\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"audit_approval_decision_request_decided_idx_c91f7014\" exists on \"audit_approval_decision\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"audit_approval_decision_request_decided_idx_c91f7014\"",
+          "i",
+          "I",
+          "\"public\".\"audit_approval_decision\"",
+          "btree",
+          "[\"requestId\",\"decidedAt\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.audit_integrity_check.audit_integrity_check_stream_checked_idx_36760cad",
+    "label": "Create index \"audit_integrity_check_stream_checked_idx_36760cad\" on \"audit_integrity_check\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "audit_integrity_check_stream_checked_idx_36760cad",
+        "table": "audit_integrity_check"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"audit_integrity_check_stream_checked_idx_36760cad\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"audit_integrity_check_stream_checked_idx_36760cad\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"audit_integrity_check_stream_checked_idx_36760cad\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"audit_integrity_check_stream_checked_idx_36760cad\"",
+        "sql": "CREATE INDEX \"audit_integrity_check_stream_checked_idx_36760cad\" ON \"public\".\"audit_integrity_check\" (\"streamId\", \"checkedAt\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"audit_integrity_check_stream_checked_idx_36760cad\" exists on \"audit_integrity_check\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"audit_integrity_check_stream_checked_idx_36760cad\"",
+          "i",
+          "I",
+          "\"public\".\"audit_integrity_check\"",
+          "btree",
+          "[\"streamId\",\"checkedAt\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.audit_outbox.audit_outbox_eventType_created_idx_e619d007",
+    "label": "Create index \"audit_outbox_eventType_created_idx_e619d007\" on \"audit_outbox\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "audit_outbox_eventType_created_idx_e619d007",
+        "table": "audit_outbox"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"audit_outbox_eventType_created_idx_e619d007\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"audit_outbox_eventType_created_idx_e619d007\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"audit_outbox_eventType_created_idx_e619d007\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"audit_outbox_eventType_created_idx_e619d007\"",
+        "sql": "CREATE INDEX \"audit_outbox_eventType_created_idx_e619d007\" ON \"public\".\"audit_outbox\" (\"eventType\", \"createdAt\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"audit_outbox_eventType_created_idx_e619d007\" exists on \"audit_outbox\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"audit_outbox_eventType_created_idx_e619d007\"",
+          "i",
+          "I",
+          "\"public\".\"audit_outbox\"",
+          "btree",
+          "[\"eventType\",\"createdAt\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.audit_outbox.audit_outbox_retry_idx_21442413",
+    "label": "Create index \"audit_outbox_retry_idx_21442413\" on \"audit_outbox\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "audit_outbox_retry_idx_21442413",
+        "table": "audit_outbox"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"audit_outbox_retry_idx_21442413\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"audit_outbox_retry_idx_21442413\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"audit_outbox_retry_idx_21442413\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"audit_outbox_retry_idx_21442413\"",
+        "sql": "CREATE INDEX \"audit_outbox_retry_idx_21442413\" ON \"public\".\"audit_outbox\" (\"failedAt\", \"deadLetteredAt\", \"nextAttemptAt\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"audit_outbox_retry_idx_21442413\" exists on \"audit_outbox\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"audit_outbox_retry_idx_21442413\"",
+          "i",
+          "I",
+          "\"public\".\"audit_outbox\"",
+          "btree",
+          "[\"failedAt\",\"deadLetteredAt\",\"nextAttemptAt\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.security_alert.security_alert_ruleId_idx_05e770f7",
+    "label": "Create index \"security_alert_ruleId_idx_05e770f7\" on \"security_alert\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "security_alert_ruleId_idx_05e770f7",
+        "table": "security_alert"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"security_alert_ruleId_idx_05e770f7\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"security_alert_ruleId_idx_05e770f7\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"security_alert_ruleId_idx_05e770f7\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"security_alert_ruleId_idx_05e770f7\"",
+        "sql": "CREATE INDEX \"security_alert_ruleId_idx_05e770f7\" ON \"public\".\"security_alert\" (\"ruleId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"security_alert_ruleId_idx_05e770f7\" exists on \"security_alert\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"security_alert_ruleId_idx_05e770f7\"",
+          "i",
+          "I",
+          "\"public\".\"security_alert\"",
+          "btree",
+          "[\"ruleId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.security_alert.security_alert_rule_opened_idx_6540fb68",
+    "label": "Create index \"security_alert_rule_opened_idx_6540fb68\" on \"security_alert\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "security_alert_rule_opened_idx_6540fb68",
+        "table": "security_alert"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"security_alert_rule_opened_idx_6540fb68\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"security_alert_rule_opened_idx_6540fb68\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"security_alert_rule_opened_idx_6540fb68\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"security_alert_rule_opened_idx_6540fb68\"",
+        "sql": "CREATE INDEX \"security_alert_rule_opened_idx_6540fb68\" ON \"public\".\"security_alert\" (\"ruleId\", \"openedAt\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"security_alert_rule_opened_idx_6540fb68\" exists on \"security_alert\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"security_alert_rule_opened_idx_6540fb68\"",
+          "i",
+          "I",
+          "\"public\".\"security_alert\"",
+          "btree",
+          "[\"ruleId\",\"openedAt\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.security_alert.security_alert_status_severity_opened_idx_cd1d7327",
+    "label": "Create index \"security_alert_status_severity_opened_idx_cd1d7327\" on \"security_alert\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "security_alert_status_severity_opened_idx_cd1d7327",
+        "table": "security_alert"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"security_alert_status_severity_opened_idx_cd1d7327\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"security_alert_status_severity_opened_idx_cd1d7327\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"security_alert_status_severity_opened_idx_cd1d7327\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"security_alert_status_severity_opened_idx_cd1d7327\"",
+        "sql": "CREATE INDEX \"security_alert_status_severity_opened_idx_cd1d7327\" ON \"public\".\"security_alert\" (\"status\", \"severity\", \"openedAt\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"security_alert_status_severity_opened_idx_cd1d7327\" exists on \"security_alert\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"security_alert_status_severity_opened_idx_cd1d7327\"",
+          "i",
+          "I",
+          "\"public\".\"security_alert\"",
+          "btree",
+          "[\"status\",\"severity\",\"openedAt\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.security_incident.security_incident_alertId_idx_7e6f67f2",
+    "label": "Create index \"security_incident_alertId_idx_7e6f67f2\" on \"security_incident\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "security_incident_alertId_idx_7e6f67f2",
+        "table": "security_incident"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"security_incident_alertId_idx_7e6f67f2\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"security_incident_alertId_idx_7e6f67f2\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"security_incident_alertId_idx_7e6f67f2\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"security_incident_alertId_idx_7e6f67f2\"",
+        "sql": "CREATE INDEX \"security_incident_alertId_idx_7e6f67f2\" ON \"public\".\"security_incident\" (\"alertId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"security_incident_alertId_idx_7e6f67f2\" exists on \"security_incident\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"security_incident_alertId_idx_7e6f67f2\"",
+          "i",
+          "I",
+          "\"public\".\"security_incident\"",
+          "btree",
+          "[\"alertId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.security_incident.security_incident_status_opened_idx_3b937d4f",
+    "label": "Create index \"security_incident_status_opened_idx_3b937d4f\" on \"security_incident\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "security_incident_status_opened_idx_3b937d4f",
+        "table": "security_incident"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"security_incident_status_opened_idx_3b937d4f\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"security_incident_status_opened_idx_3b937d4f\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"security_incident_status_opened_idx_3b937d4f\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"security_incident_status_opened_idx_3b937d4f\"",
+        "sql": "CREATE INDEX \"security_incident_status_opened_idx_3b937d4f\" ON \"public\".\"security_incident\" (\"status\", \"openedAt\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"security_incident_status_opened_idx_3b937d4f\" exists on \"security_incident\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"security_incident_status_opened_idx_3b937d4f\"",
+          "i",
+          "I",
+          "\"public\".\"security_incident\"",
+          "btree",
+          "[\"status\",\"openedAt\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.audit_approval_decision.audit_approval_decision_requestId_fkey",
+    "label": "Add foreign key \"audit_approval_decision_requestId_fkey\" on \"audit_approval_decision\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "audit_approval_decision_requestId_fkey",
+        "table": "audit_approval_decision"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"audit_approval_decision_requestId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "audit_approval_decision_requestId_fkey",
+          "public",
+          "\"public\".\"audit_approval_decision\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"audit_approval_decision_requestId_fkey\" on \"audit_approval_decision\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"audit_approval_decision_requestId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"audit_approval_decision\"\nADD CONSTRAINT \"audit_approval_decision_requestId_fkey\"\nFOREIGN KEY (\"requestId\")\nREFERENCES \"public\".\"audit_approval_request\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"audit_approval_decision_requestId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "audit_approval_decision_requestId_fkey",
+          "public",
+          "\"public\".\"audit_approval_decision\"",
+          "f",
+          "[\"requestId\"]",
+          "\"public\".\"audit_approval_request\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.security_alert.security_alert_ruleId_fkey",
+    "label": "Add foreign key \"security_alert_ruleId_fkey\" on \"security_alert\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "security_alert_ruleId_fkey",
+        "table": "security_alert"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"security_alert_ruleId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "security_alert_ruleId_fkey",
+          "public",
+          "\"public\".\"security_alert\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"security_alert_ruleId_fkey\" on \"security_alert\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"security_alert_ruleId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"security_alert\"\nADD CONSTRAINT \"security_alert_ruleId_fkey\"\nFOREIGN KEY (\"ruleId\")\nREFERENCES \"public\".\"security_rule\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"security_alert_ruleId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "security_alert_ruleId_fkey",
+          "public",
+          "\"public\".\"security_alert\"",
+          "f",
+          "[\"ruleId\"]",
+          "\"public\".\"security_rule\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.security_incident.security_incident_alertId_fkey",
+    "label": "Add foreign key \"security_incident_alertId_fkey\" on \"security_incident\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "security_incident_alertId_fkey",
+        "table": "security_incident"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"security_incident_alertId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "security_incident_alertId_fkey",
+          "public",
+          "\"public\".\"security_incident\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"security_incident_alertId_fkey\" on \"security_incident\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"security_incident_alertId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"security_incident\"\nADD CONSTRAINT \"security_incident_alertId_fkey\"\nFOREIGN KEY (\"alertId\")\nREFERENCES \"public\".\"security_alert\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"security_incident_alertId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "security_incident_alertId_fkey",
+          "public",
+          "\"public\".\"security_incident\"",
+          "f",
+          "[\"alertId\"]",
+          "\"public\".\"security_alert\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rowLevelSecurity.public.audit_approval_decision",
+    "label": "Enable row-level security on \"audit_approval_decision\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "rowLevelSecurity",
+        "name": "audit_approval_decision"
+      }
+    },
+    "precheck": [
+      {
+        "description": "check RLS is not already enabled on \"audit_approval_decision\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND NOT (\"c\".\"relrowsecurity\"))) AS \"result\"",
+        "params": [
+          "public",
+          "audit_approval_decision"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "enable row-level security on \"audit_approval_decision\"",
+        "sql": "ALTER TABLE \"public\".\"audit_approval_decision\" ENABLE ROW LEVEL SECURITY"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify row-level security is enabled on \"audit_approval_decision\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"c\".\"relrowsecurity\")) AS \"result\"",
+        "params": [
+          "public",
+          "audit_approval_decision"
+        ]
+      }
+    ]
+  }
+]

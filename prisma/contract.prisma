@@ -1571,7 +1571,7 @@ namespace public {
   }
 
   // ==========================================
-  // AUDIT & SÃƒâ€°CURITÃƒâ€°
+  // AUDIT & SECURITY
   // ==========================================
   model AuditLog {
     id               Uuid      @id @onCreate(uuid(7))
@@ -1643,17 +1643,25 @@ namespace public {
   }
 
   model AuditOutbox {
-    id            Uuid               @id(map: "audit_outbox_pkey") @onCreate(uuid(7))
-    payload       Jsonb
-    attempts      Int                @default(0)
-    lockedAt      TimestamptzJsDate(6)?
-    processedAt   TimestamptzJsDate(6)?
-    failedAt      TimestamptzJsDate(6)?
-    nextAttemptAt TimestamptzJsDate(6) @onCreate(now())
-    lastError     Text?
-    createdAt     TimestamptzJsDate(6) @onCreate(now())
+    id             Uuid               @id(map: "audit_outbox_pkey") @onCreate(uuid(7))
+    eventId        Uuid?              @unique(map: "audit_outbox_eventId_key")
+    eventType      Varchar(120)       @default("LEGACY_AUDIT_EVENT")
+    schemaVersion  Int                @default(1)
+    payload        Jsonb
+    attempts       Int                @default(0)
+    lockedAt       TimestamptzJsDate(6)?
+    lockedBy       Varchar(120)?
+    lockedUntil    TimestamptzJsDate(6)?
+    processedAt    TimestamptzJsDate(6)?
+    failedAt       TimestamptzJsDate(6)?
+    deadLetteredAt TimestamptzJsDate(6)?
+    nextAttemptAt  TimestamptzJsDate(6) @onCreate(now())
+    lastError      Text?
+    createdAt      TimestamptzJsDate(6) @onCreate(now())
 
     @@index([processedAt, nextAttemptAt, createdAt], name: "audit_outbox_processed_next_created_idx")
+    @@index([failedAt, deadLetteredAt, nextAttemptAt], name: "audit_outbox_retry_idx")
+    @@index([eventType, createdAt], name: "audit_outbox_eventType_created_idx")
     @@rls
     @@map("audit_outbox")
   }
@@ -1675,10 +1683,111 @@ namespace public {
     createdAt              DateTime  @default(now())
     updatedAt              DateTime  @onCreate(now()) @onUpdate(now())
 
+    decisions AuditApprovalDecision[]
+
     @@index([requesterId, status], name: "audit_approval_request_requesterId_status_idx")
     @@index([status, expiresAt], name: "audit_approval_request_status_expiresAt_idx")
     @@rls
     @@map("audit_approval_request")
+  }
+
+  model AuditApprovalDecision {
+    id           Uuid     @id(map: "audit_approval_decision_pkey") @onCreate(uuid(7))
+    requestId    Uuid
+    approverId   String
+    approverRole String
+    approverLevel Int
+    decision     pg.enum(AuditApprovalDecisionValue)
+    reason       Text?
+    decidedAt    TimestamptzJsDate(6) @default(now())
+
+    request AuditApprovalRequest @relation(fields: [requestId], references: [id], onDelete: Cascade, map: "audit_approval_decision_requestId_fkey")
+
+    @@unique([requestId, approverId], map: "audit_approval_decision_request_approver_key")
+    @@index([requestId, decidedAt], name: "audit_approval_decision_request_decided_idx")
+    @@rls
+    @@map("audit_approval_decision")
+  }
+
+  model AuditChainHead {
+    id            Uuid               @id(map: "audit_chain_head_pkey") @onCreate(uuid(7))
+    streamId      Varchar(120)       @unique(map: "audit_chain_head_streamId_key")
+    lastEventId   Uuid?
+    lastHash      Varchar(64)?
+    sequence      BigInt             @default(0)
+    updatedAt     TimestamptzJsDate(6) @onCreate(now()) @onUpdate(now())
+
+    @@map("audit_chain_head")
+  }
+
+  model AuditIntegrityCheck {
+    id            Uuid               @id(map: "audit_integrity_check_pkey") @onCreate(uuid(7))
+    streamId      Varchar(120)
+    checkedAt     TimestamptzJsDate(6) @default(now())
+    fromSequence  BigInt
+    toSequence    BigInt
+    eventsChecked Int
+    valid         Boolean
+    firstInvalidEventId Uuid?
+    details       Jsonb?
+
+    @@index([streamId, checkedAt], name: "audit_integrity_check_stream_checked_idx")
+    @@map("audit_integrity_check")
+  }
+
+  model SecurityRule {
+    id          Uuid     @id(map: "security_rule_pkey") @onCreate(uuid(7))
+    name        Varchar(120) @unique(map: "security_rule_name_key")
+    description Text?
+    enabled     Boolean  @default(true)
+    severity    pg.enum(AuditSeverity) @default("WARNING")
+    config      Jsonb
+    createdAt   TimestamptzJsDate(6) @default(now())
+    updatedAt   TimestamptzJsDate(6) @onCreate(now()) @onUpdate(now())
+
+    alerts SecurityAlert[]
+
+    @@map("security_rule")
+  }
+
+  model SecurityAlert {
+    id          Uuid     @id(map: "security_alert_pkey") @onCreate(uuid(7))
+    ruleId      Uuid
+    status      pg.enum(SecurityAlertStatus) @default("OPEN")
+    severity    pg.enum(AuditSeverity)
+    title       Varchar(255)
+    description Text?
+    actorId     Varchar(120)?
+    ipAddress   Varchar(45)?
+    traceId     Varchar(120)?
+    evidence    Jsonb
+    openedAt    TimestamptzJsDate(6) @default(now())
+    acknowledgedAt TimestamptzJsDate(6)?
+    resolvedAt  TimestamptzJsDate(6)?
+
+    rule SecurityRule @relation(fields: [ruleId], references: [id], onDelete: Restrict, map: "security_alert_ruleId_fkey")
+    incidents SecurityIncident[]
+
+    @@index([status, severity, openedAt], name: "security_alert_status_severity_opened_idx")
+    @@index([ruleId, openedAt], name: "security_alert_rule_opened_idx")
+    @@map("security_alert")
+  }
+
+  model SecurityIncident {
+    id          Uuid     @id(map: "security_incident_pkey") @onCreate(uuid(7))
+    alertId     Uuid
+    status      pg.enum(SecurityIncidentStatus) @default("OPEN")
+    assigneeId  Varchar(120)?
+    summary     Text
+    resolution  Text?
+    openedAt    TimestamptzJsDate(6) @default(now())
+    resolvedAt  TimestamptzJsDate(6)?
+    updatedAt   TimestamptzJsDate(6) @onCreate(now()) @onUpdate(now())
+
+    alert SecurityAlert @relation(fields: [alertId], references: [id], onDelete: Restrict, map: "security_incident_alertId_fkey")
+
+    @@index([status, openedAt], name: "security_incident_status_opened_idx")
+    @@map("security_incident")
   }
 
   model AuditApprovalPolicy {
@@ -2065,6 +2174,26 @@ namespace public {
     WARNING = "WARNING"
     ERROR = "ERROR"
     CRITICAL = "CRITICAL"
+  }
+
+  native_enum AuditApprovalDecisionValue {
+    APPROVED = "APPROVED"
+    REJECTED = "REJECTED"
+  }
+
+  native_enum SecurityAlertStatus {
+    OPEN = "OPEN"
+    ACKNOWLEDGED = "ACKNOWLEDGED"
+    RESOLVED = "RESOLVED"
+    CLOSED = "CLOSED"
+  }
+
+  native_enum SecurityIncidentStatus {
+    OPEN = "OPEN"
+    INVESTIGATING = "INVESTIGATING"
+    CONTAINED = "CONTAINED"
+    RESOLVED = "RESOLVED"
+    CLOSED = "CLOSED"
   }
 
   native_enum ProductStatus {
