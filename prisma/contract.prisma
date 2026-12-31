@@ -1807,7 +1807,7 @@ namespace public {
   }
 
   model AuditApprovalPolicy {
-    id                        String   @id(map: "audit_approval_policy_pkey") @onCreate(uuid())
+    id                        Uuid   @id(map: "audit_approval_policy_pkey") @onCreate(uuid(7))
     policyName                String   @unique(map: "audit_approval_policy_policyName_key")
     label                     String
     description               String?
@@ -1832,7 +1832,7 @@ namespace public {
   }
 
   model AuditEventType {
-    id                       String   @id(map: "audit_event_type_pkey") @onCreate(uuid(7))
+    id                       Uuid   @id(map: "audit_event_type_pkey") @onCreate(uuid(7))
     event                    String   @unique(map: "audit_event_type_event_key")
     label                    String
     description              String?

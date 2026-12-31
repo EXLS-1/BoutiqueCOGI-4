@@ -1,0 +1,12 @@
+{
+  "crons": [
+    {
+      "path": "/api/cron/exchange-rate",
+      "schedule": "0 */4 * * *"
+    },
+    {
+      "path": "/api/cron/audit-outbox",
+      "schedule": "* * * * *"
+    }
+  ]
+}
