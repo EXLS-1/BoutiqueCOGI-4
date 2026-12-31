@@ -1582,7 +1582,8 @@ namespace public {
   entity           Varchar(60)?
   entityId         Varchar(120)?
 
-  // Acteur
+  // Acteur : actorId = auteur de l'action ; userId = compte utilisateur concerné/cible
+  // (par défaut userId = actorId pour les actions sur son propre compte).
   userId           Varchar(120)?
   actorId          Varchar(120)?
   actorType        Varchar(40)?
@@ -1591,13 +1592,14 @@ namespace public {
   impersonatedBy   Varchar(120)?
   roleLevel        Int           @default(0)
 
-  // Diffs & payloads
+  // Diffs & payloads : metadata = contexte borné (domaine, tags, corrélation) ;
+  // payload = charge métier structurée propre à l'événement (hors enveloppe technique).
   oldValue         Json?
   newValue         Json?
   metadata         Json?
   payload          Json?
 
-  // Contexte requête
+  // Contexte requête (ipAddress = donnée personnelle : accès restreint et minimisation)
   ipAddress        Varchar(45)?
   userAgent        Text?
   sessionId        Varchar(120)?
@@ -1609,9 +1611,9 @@ namespace public {
   os               Varchar(120)?
   device           Varchar(120)?
 
-  // Résultat
+  // Résultat : status est dérivé de manière cohérente depuis success (SUCCESS | FAILED | PENDING)
   severity         pg.enum(AuditSeverity) @default("INFO")
-  status           Varchar(20)?   // SUCCESS | FAILED | PENDING
+  status           Varchar(20)?
   success          Boolean?
   error            Text?
   errorCode        Varchar(60)?
@@ -1619,7 +1621,9 @@ namespace public {
   details          Text?
   duration         Int?
 
-  // Intégrité (tamper detection)
+  // Intégrité (tamper detection) : chaîne par streamId et position sequence monotone
+  streamId         Varchar(120)  @default("audit-global")
+  sequence         BigInt?
   hash             Varchar(64)?
   previousHash     Varchar(64)?
 
@@ -1635,6 +1639,7 @@ namespace public {
   @@index([correlationId])
   @@index([traceId])
   @@index([success])
+  @@index([streamId, sequence], name: "audit_log_stream_sequence_idx")
 
   // Index partiel sur les événements critiques (reste petit, très rapide)
   @@index([createdAt], where: sql`severity = 'CRITICAL'`, name: "audit_logs_critical_idx")
@@ -1671,22 +1676,33 @@ namespace public {
     requesterId            String
     requesterRole          String
     requesterLevel         Int
-    targetRole             String
-    targetLevel            Int
+    targetRole             String?
+    targetLevel            Int?
+    policyName             Varchar(120)?
+    action                 Varchar(120) @default("AUDIT_ROLE_APPROVAL")
+    entity                 Varchar(60)?
+    entityId               Varchar(120)?
+    payload                Jsonb?
     reason                 String
-    status                 String
+    status                 pg.enum(AuditApprovalStatus) @default("PENDING")
+    requiredApprovals      Int       @default(1)
     approvedById           String?
     approvedByRole         String?
-    approvalToken          String?   @unique(map: "audit_approval_request_approvalToken_key")
-    approvalTokenExpiresAt DateTime?
-    expiresAt              DateTime
-    createdAt              DateTime  @default(now())
-    updatedAt              DateTime  @onCreate(now()) @onUpdate(now())
+    approvedAt             TimestamptzJsDate(6)?
+    executedAt             TimestamptzJsDate(6)?
+    lastError              Text?
+    // Empreinte SHA-256 du token (jamais le token en clair), usage unique et invalidé à l'usage
+    approvalTokenHash      String?   @unique(map: "audit_approval_request_approvalTokenHash_key")
+    approvalTokenExpiresAt TimestamptzJsDate(6)?
+    expiresAt              TimestamptzJsDate(6)
+    createdAt              TimestamptzJsDate(6) @default(now())
+    updatedAt              TimestamptzJsDate(6) @onCreate(now()) @onUpdate(now())
 
     decisions AuditApprovalDecision[]
 
     @@index([requesterId, status], name: "audit_approval_request_requesterId_status_idx")
     @@index([status, expiresAt], name: "audit_approval_request_status_expiresAt_idx")
+    @@index([action, status], name: "audit_approval_request_action_status_idx")
     @@rls
     @@map("audit_approval_request")
   }
@@ -1795,15 +1811,19 @@ namespace public {
     policyName                String   @unique(map: "audit_approval_policy_policyName_key")
     label                     String
     description               String?
+    action                    Varchar(120)?
     approvalTokenTtlMinutes   Int
     requestTtlMinutes         Int
     whoCanApprove             String[]
     requiredPermissionApprove String
+    // Hiérarchie RBAC : 1 = SUPER_ADMIN (plus haut niveau), 8 = GUEST.
+    // Un approbateur est éligible si son level numérique <= minRoleLevelApprove.
     minRoleLevelApprove       Int
+    allowSelfApproval         Boolean  @default(false)
     requiresDualApproval      Boolean  @default(false)
     isActive                  Boolean  @default(true)
-    createdAt                 DateTime @default(now())
-    updatedAt                 DateTime @onCreate(now()) @onUpdate(now())
+    createdAt                 TimestamptzJsDate(6) @default(now())
+    updatedAt                 TimestamptzJsDate(6) @onCreate(now()) @onUpdate(now())
 
     @@index([policyName, isActive, createdAt], name: "audit_approval_policy_name_active_created_idx")
     @@index([isActive, createdAt], name: "audit_approval_policy_active_created_idx")
@@ -1816,8 +1836,11 @@ namespace public {
     event                    String   @unique(map: "audit_event_type_event_key")
     label                    String
     description              String?
-    severity                 String
+    severity                 pg.enum(AuditSeverity)
+    domain                   Varchar(60) @default("SYSTEM")
+    enabled                  Boolean  @default(true)
     whoCanView               String[]
+    // Pour isImmutable=true, whoCanDelete doit rester vide : aucune suppression individuelle.
     whoCanDelete             String[]
     requiredPermissionView   String
     requiredPermissionDelete String
@@ -1825,12 +1848,36 @@ namespace public {
     minRoleLevelDelete       Int
     retentionDays            Int
     isImmutable              Boolean  @default(true)
-    createdAt                DateTime @default(now())
-    updatedAt                DateTime @onCreate(now()) @onUpdate(now())
+    createdAt                TimestamptzJsDate(6) @default(now())
+    updatedAt                TimestamptzJsDate(6) @onCreate(now()) @onUpdate(now())
 
     @@index([event, severity, createdAt], name: "audit_event_type_event_severity_created_idx")
     @@rls
     @@map("audit_event_type")
+  }
+
+  model AuditArchiveBatch {
+    id            Uuid      @id(map: "audit_archive_batch_pkey") @onCreate(uuid(7))
+    streamId      Varchar(120)
+    fromSequence  BigInt
+    toSequence    BigInt
+    eventsCount   Int
+    firstHash     Varchar(64)?
+    lastHash      Varchar(64)
+    segmentHash   Varchar(64)
+    format        Varchar(10) @default("jsonl")
+    storagePath   Varchar(500)?
+    // SEALED | VERIFIED | PURGED
+    status        Varchar(20) @default("SEALED")
+    archivedById  Varchar(120)?
+    archivedAt    TimestamptzJsDate(6) @default(now())
+    verifiedAt    TimestamptzJsDate(6)?
+    purgedAt      TimestamptzJsDate(6)?
+    metadata      Jsonb?
+
+    @@index([streamId, fromSequence, toSequence], name: "audit_archive_batch_stream_range_idx")
+    @@index([status, archivedAt], name: "audit_archive_batch_status_idx")
+    @@map("audit_archive_batch")
   }
 
   // ==========================================
@@ -2179,6 +2226,17 @@ namespace public {
   native_enum AuditApprovalDecisionValue {
     APPROVED = "APPROVED"
     REJECTED = "REJECTED"
+  }
+
+  native_enum AuditApprovalStatus {
+    REQUESTED = "REQUESTED"
+    PENDING = "PENDING"
+    APPROVED = "APPROVED"
+    EXECUTING = "EXECUTING"
+    COMPLETED = "COMPLETED"
+    REJECTED = "REJECTED"
+    EXPIRED = "EXPIRED"
+    CANCELLED = "CANCELLED"
   }
 
   native_enum SecurityAlertStatus {

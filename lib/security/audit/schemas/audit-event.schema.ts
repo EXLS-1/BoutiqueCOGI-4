@@ -1,0 +1,42 @@
+import { z } from "zod";
+import { AUDIT_SEVERITIES } from "../domain/audit.constants";
+
+export const auditEventSchema = z.object({
+  id: z.string().uuid().optional(),
+  action: z.string().trim().min(1).max(120).regex(/^[A-Z0-9_:.-]+$/, "Code d'action invalide (majuscules, chiffres, _, -, :, .)"),
+  entity: z.string().trim().max(60).nullable().optional(),
+  entityId: z.string().trim().max(120).nullable().optional(),
+  userId: z.string().trim().max(120).nullable().optional(),
+  actorId: z.string().trim().max(120).nullable().optional(),
+  actorType: z.string().trim().max(40).nullable().optional(),
+  actorName: z.string().trim().max(255).nullable().optional(),
+  actorEmail: z.string().trim().max(255).nullable().optional(),
+  impersonatedBy: z.string().trim().max(120).nullable().optional(),
+  roleLevel: z.number().int().min(0).max(8).optional(),
+  oldValue: z.unknown().optional(),
+  newValue: z.unknown().optional(),
+  metadata: z.unknown().optional(),
+  payload: z.unknown().optional(),
+  ipAddress: z.string().trim().max(45).nullable().optional(),
+  userAgent: z.string().max(2000).nullable().optional(),
+  sessionId: z.string().max(120).nullable().optional(),
+  traceId: z.string().trim().max(120).nullable().optional(),
+  correlationId: z.string().trim().max(120).nullable().optional(),
+  requestPath: z.string().max(500).nullable().optional(),
+  requestMethod: z.string().trim().max(10).nullable().optional(),
+  browser: z.string().max(120).nullable().optional(),
+  os: z.string().max(120).nullable().optional(),
+  device: z.string().max(120).nullable().optional(),
+  severity: z.enum(AUDIT_SEVERITIES).optional(),
+  status: z.enum(["SUCCESS", "FAILED", "PENDING"]).optional(),
+  success: z.boolean().optional(),
+  error: z.unknown().optional(),
+  errorCode: z.string().max(60).nullable().optional(),
+  reason: z.string().max(2000).nullable().optional(),
+  details: z.string().max(4000).nullable().optional(),
+  duration: z.number().int().min(0).max(2_147_483_647).nullable().optional(),
+  domain: z.string().trim().max(60).optional(),
+  createdAt: z.union([z.date(), z.string().datetime({ offset: true })]).optional(),
+});
+
+export type ValidatedAuditEventInput = z.infer<typeof auditEventSchema>;

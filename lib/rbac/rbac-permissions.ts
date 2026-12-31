@@ -75,6 +75,21 @@ export const PERMISSIONS: Record<PermissionCode, PermissionDef> = {
     category: "system", isDangerous: false,
     description: "Lecture de UserAudit, AuditLog.",
   },
+  "system:audit_manage": {
+    code: "system:audit_manage", name: "Administrer le centre d'audit",
+    category: "system", isDangerous: true,
+    description: "Gérer le registre des événements, la rétention, les archives et l'intégrité d'audit.",
+  },
+  "security:monitoring_manage": {
+    code: "security:monitoring_manage", name: "Gérer la surveillance de sécurité",
+    category: "system", isDangerous: true,
+    description: "Configurer les règles de détection, traiter les alertes et gérer les incidents de sécurité.",
+  },
+  "security:approvals_decide": {
+    code: "security:approvals_decide", name: "Décider des demandes d'approbation",
+    category: "system", isDangerous: true,
+    description: "Approuver ou rejeter des demandes soumises au centre de gouvernance selon la politique applicable.",
+  },
   "system:exchange_rate_write": {
     code: "system:exchange_rate_write", name: "Mettre à jour les taux de change",
     category: "system", isDangerous: false,
@@ -609,6 +624,7 @@ export const PERMISSION_MATRIX: PermissionMatrix = {
     // Système
     "system:config_read":           true,
     "system:audit_read":            true,
+    "security:approvals_decide":    true,
     "system:exchange_rate_write":   true,
     // Produits (lecture)
     "products:read":                true,
@@ -666,6 +682,7 @@ export const PERMISSION_MATRIX: PermissionMatrix = {
     "returns:read":                 true,
     "returns:manage":               true,
     "returns:process_refund":       true,
+    "security:approvals_decide":    true,
     // Paiements (lecture)
     "payments:read":                true,
   } as Record<PermissionCode, boolean>,

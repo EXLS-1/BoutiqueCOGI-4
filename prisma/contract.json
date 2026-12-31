@@ -32,6 +32,10 @@
       "model": "AuditApprovalRequest",
       "namespace": "public"
     },
+    "audit_archive_batch": {
+      "model": "AuditArchiveBatch",
+      "namespace": "public"
+    },
     "audit_chain_head": {
       "model": "AuditChainHead",
       "namespace": "public"
@@ -1140,6 +1144,23 @@
           },
           "AuditApprovalPolicy": {
             "fields": {
+              "action": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 120
+                  }
+                }
+              },
+              "allowSelfApproval": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
               "approvalTokenTtlMinutes": {
                 "nullable": false,
                 "type": {
@@ -1153,7 +1174,7 @@
                   "codecId": "pg/timestamptz-date@1",
                   "kind": "scalar",
                   "typeParams": {
-                    "precision": 3
+                    "precision": 6
                   }
                 }
               },
@@ -1226,7 +1247,7 @@
                   "codecId": "pg/timestamptz-date@1",
                   "kind": "scalar",
                   "typeParams": {
-                    "precision": 3
+                    "precision": 6
                   }
                 }
               },
@@ -1244,6 +1265,12 @@
             "relations": {},
             "storage": {
               "fields": {
+                "action": {
+                  "column": "action"
+                },
+                "allowSelfApproval": {
+                  "column": "allowSelfApproval"
+                },
                 "approvalTokenTtlMinutes": {
                   "column": "approvalTokenTtlMinutes"
                 },
@@ -1290,11 +1317,14 @@
           },
           "AuditApprovalRequest": {
             "fields": {
-              "approvalToken": {
-                "nullable": true,
+              "action": {
+                "nullable": false,
                 "type": {
-                  "codecId": "pg/text@1",
-                  "kind": "scalar"
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 120
+                  }
                 }
               },
               "approvalTokenExpiresAt": {
@@ -1303,7 +1333,24 @@
                   "codecId": "pg/timestamptz-date@1",
                   "kind": "scalar",
                   "typeParams": {
-                    "precision": 3
+                    "precision": 6
+                  }
+                }
+              },
+              "approvalTokenHash": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "approvedAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 6
                   }
                 }
               },
@@ -1327,7 +1374,37 @@
                   "codecId": "pg/timestamptz-date@1",
                   "kind": "scalar",
                   "typeParams": {
-                    "precision": 3
+                    "precision": 6
+                  }
+                }
+              },
+              "entity": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 60
+                  }
+                }
+              },
+              "entityId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 120
+                  }
+                }
+              },
+              "executedAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 6
                   }
                 }
               },
@@ -1337,7 +1414,7 @@
                   "codecId": "pg/timestamptz-date@1",
                   "kind": "scalar",
                   "typeParams": {
-                    "precision": 3
+                    "precision": 6
                   }
                 }
               },
@@ -1346,6 +1423,30 @@
                 "type": {
                   "codecId": "pg/uuid@1",
                   "kind": "scalar"
+                }
+              },
+              "lastError": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "payload": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/jsonb@1",
+                  "kind": "scalar"
+                }
+              },
+              "policyName": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 120
+                  }
                 }
               },
               "reason": {
@@ -1376,22 +1477,32 @@
                   "kind": "scalar"
                 }
               },
-              "status": {
-                "nullable": false,
-                "type": {
-                  "codecId": "pg/text@1",
-                  "kind": "scalar"
-                }
-              },
-              "targetLevel": {
+              "requiredApprovals": {
                 "nullable": false,
                 "type": {
                   "codecId": "pg/int4@1",
                   "kind": "scalar"
                 }
               },
-              "targetRole": {
+              "status": {
                 "nullable": false,
+                "type": {
+                  "codecId": "pg/enum@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "typeName": "AuditApprovalStatus"
+                  }
+                }
+              },
+              "targetLevel": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "targetRole": {
+                "nullable": true,
                 "type": {
                   "codecId": "pg/text@1",
                   "kind": "scalar"
@@ -1403,7 +1514,7 @@
                   "codecId": "pg/timestamptz-date@1",
                   "kind": "scalar",
                   "typeParams": {
-                    "precision": 3
+                    "precision": 6
                   }
                 }
               }
@@ -1427,11 +1538,17 @@
             },
             "storage": {
               "fields": {
-                "approvalToken": {
-                  "column": "approvalToken"
+                "action": {
+                  "column": "action"
                 },
                 "approvalTokenExpiresAt": {
                   "column": "approvalTokenExpiresAt"
+                },
+                "approvalTokenHash": {
+                  "column": "approvalTokenHash"
+                },
+                "approvedAt": {
+                  "column": "approvedAt"
                 },
                 "approvedById": {
                   "column": "approvedById"
@@ -1442,11 +1559,29 @@
                 "createdAt": {
                   "column": "createdAt"
                 },
+                "entity": {
+                  "column": "entity"
+                },
+                "entityId": {
+                  "column": "entityId"
+                },
+                "executedAt": {
+                  "column": "executedAt"
+                },
                 "expiresAt": {
                   "column": "expiresAt"
                 },
                 "id": {
                   "column": "id"
+                },
+                "lastError": {
+                  "column": "lastError"
+                },
+                "payload": {
+                  "column": "payload"
+                },
+                "policyName": {
+                  "column": "policyName"
                 },
                 "reason": {
                   "column": "reason"
@@ -1459,6 +1594,9 @@
                 },
                 "requesterRole": {
                   "column": "requesterRole"
+                },
+                "requiredApprovals": {
+                  "column": "requiredApprovals"
                 },
                 "status": {
                   "column": "status"
@@ -1475,6 +1613,210 @@
               },
               "namespaceId": "public",
               "table": "audit_approval_request"
+            }
+          },
+          "AuditArchiveBatch": {
+            "fields": {
+              "archivedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 6
+                  }
+                }
+              },
+              "archivedById": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 120
+                  }
+                }
+              },
+              "eventsCount": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "firstHash": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 64
+                  }
+                }
+              },
+              "format": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 10
+                  }
+                }
+              },
+              "fromSequence": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int8@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "lastHash": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 64
+                  }
+                }
+              },
+              "metadata": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/jsonb@1",
+                  "kind": "scalar"
+                }
+              },
+              "purgedAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 6
+                  }
+                }
+              },
+              "segmentHash": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 64
+                  }
+                }
+              },
+              "status": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 20
+                  }
+                }
+              },
+              "storagePath": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 500
+                  }
+                }
+              },
+              "streamId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 120
+                  }
+                }
+              },
+              "toSequence": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int8@1",
+                  "kind": "scalar"
+                }
+              },
+              "verifiedAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 6
+                  }
+                }
+              }
+            },
+            "relations": {},
+            "storage": {
+              "fields": {
+                "archivedAt": {
+                  "column": "archivedAt"
+                },
+                "archivedById": {
+                  "column": "archivedById"
+                },
+                "eventsCount": {
+                  "column": "eventsCount"
+                },
+                "firstHash": {
+                  "column": "firstHash"
+                },
+                "format": {
+                  "column": "format"
+                },
+                "fromSequence": {
+                  "column": "fromSequence"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "lastHash": {
+                  "column": "lastHash"
+                },
+                "metadata": {
+                  "column": "metadata"
+                },
+                "purgedAt": {
+                  "column": "purgedAt"
+                },
+                "segmentHash": {
+                  "column": "segmentHash"
+                },
+                "status": {
+                  "column": "status"
+                },
+                "storagePath": {
+                  "column": "storagePath"
+                },
+                "streamId": {
+                  "column": "streamId"
+                },
+                "toSequence": {
+                  "column": "toSequence"
+                },
+                "verifiedAt": {
+                  "column": "verifiedAt"
+                }
+              },
+              "namespaceId": "public",
+              "table": "audit_archive_batch"
             }
           },
           "AuditChainHead": {
@@ -1565,7 +1907,7 @@
                   "codecId": "pg/timestamptz-date@1",
                   "kind": "scalar",
                   "typeParams": {
-                    "precision": 3
+                    "precision": 6
                   }
                 }
               },
@@ -1573,6 +1915,23 @@
                 "nullable": true,
                 "type": {
                   "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "domain": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 60
+                  }
+                }
+              },
+              "enabled": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
                   "kind": "scalar"
                 }
               },
@@ -1642,8 +2001,11 @@
               "severity": {
                 "nullable": false,
                 "type": {
-                  "codecId": "pg/text@1",
-                  "kind": "scalar"
+                  "codecId": "pg/enum@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "typeName": "AuditSeverity"
+                  }
                 }
               },
               "updatedAt": {
@@ -1652,7 +2014,7 @@
                   "codecId": "pg/timestamptz-date@1",
                   "kind": "scalar",
                   "typeParams": {
-                    "precision": 3
+                    "precision": 6
                   }
                 }
               },
@@ -1685,6 +2047,12 @@
                 },
                 "description": {
                   "column": "description"
+                },
+                "domain": {
+                  "column": "domain"
+                },
+                "enabled": {
+                  "column": "enabled"
                 },
                 "event": {
                   "column": "event"
@@ -2099,6 +2467,13 @@
                   "kind": "scalar"
                 }
               },
+              "sequence": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int8@1",
+                  "kind": "scalar"
+                }
+              },
               "sessionId": {
                 "nullable": true,
                 "type": {
@@ -2126,6 +2501,16 @@
                   "kind": "scalar",
                   "typeParams": {
                     "length": 20
+                  }
+                }
+              },
+              "streamId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 120
                   }
                 }
               },
@@ -2254,6 +2639,9 @@
                 "roleLevel": {
                   "column": "roleLevel"
                 },
+                "sequence": {
+                  "column": "sequence"
+                },
                 "sessionId": {
                   "column": "sessionId"
                 },
@@ -2262,6 +2650,9 @@
                 },
                 "status": {
                   "column": "status"
+                },
+                "streamId": {
+                  "column": "streamId"
                 },
                 "success": {
                   "column": "success"
@@ -16315,6 +16706,20 @@
               ],
               "typeName": "AuditApprovalDecisionValue"
             },
+            "AuditApprovalStatus": {
+              "kind": "postgres-enum",
+              "members": [
+                "REQUESTED",
+                "PENDING",
+                "APPROVED",
+                "EXECUTING",
+                "COMPLETED",
+                "REJECTED",
+                "EXPIRED",
+                "CANCELLED"
+              ],
+              "typeName": "AuditApprovalStatus"
+            },
             "AuditSeverity": {
               "kind": "postgres-enum",
               "members": [
@@ -17653,6 +18058,23 @@
                 }
               ],
               "columns": {
+                "action": {
+                  "codecId": "sql/varchar@1",
+                  "dataType": "pg/varchar",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 120
+                  }
+                },
+                "allowSelfApproval": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
+                  "nullable": false
+                },
                 "approvalTokenTtlMinutes": {
                   "codecId": "pg/int4@1",
                   "dataType": "pg/int4",
@@ -17667,7 +18089,7 @@
                   },
                   "nullable": false,
                   "typeParams": {
-                    "precision": 3
+                    "precision": 6
                   }
                 },
                 "description": {
@@ -17728,7 +18150,7 @@
                   "dataType": "pg/timestamptz",
                   "nullable": false,
                   "typeParams": {
-                    "precision": 3
+                    "precision": 6
                   }
                 },
                 "whoCanApprove": {
@@ -17779,17 +18201,37 @@
             },
             "audit_approval_request": {
               "columns": {
-                "approvalToken": {
-                  "codecId": "pg/text@1",
-                  "dataType": "pg/text",
-                  "nullable": true
+                "action": {
+                  "codecId": "sql/varchar@1",
+                  "dataType": "pg/varchar",
+                  "default": {
+                    "kind": "literal",
+                    "value": "AUDIT_ROLE_APPROVAL"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 120
+                  }
                 },
                 "approvalTokenExpiresAt": {
                   "codecId": "pg/timestamptz-date@1",
                   "dataType": "pg/timestamptz",
                   "nullable": true,
                   "typeParams": {
-                    "precision": 3
+                    "precision": 6
+                  }
+                },
+                "approvalTokenHash": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "approvedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 6
                   }
                 },
                 "approvedById": {
@@ -17811,7 +18253,31 @@
                   },
                   "nullable": false,
                   "typeParams": {
-                    "precision": 3
+                    "precision": 6
+                  }
+                },
+                "entity": {
+                  "codecId": "sql/varchar@1",
+                  "dataType": "pg/varchar",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 60
+                  }
+                },
+                "entityId": {
+                  "codecId": "sql/varchar@1",
+                  "dataType": "pg/varchar",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 120
+                  }
+                },
+                "executedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 6
                   }
                 },
                 "expiresAt": {
@@ -17819,13 +18285,31 @@
                   "dataType": "pg/timestamptz",
                   "nullable": false,
                   "typeParams": {
-                    "precision": 3
+                    "precision": 6
                   }
                 },
                 "id": {
                   "codecId": "pg/uuid@1",
                   "dataType": "pg/uuid",
                   "nullable": false
+                },
+                "lastError": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "payload": {
+                  "codecId": "pg/jsonb@1",
+                  "dataType": "pg/jsonb",
+                  "nullable": true
+                },
+                "policyName": {
+                  "codecId": "sql/varchar@1",
+                  "dataType": "pg/varchar",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 120
+                  }
                 },
                 "reason": {
                   "codecId": "pg/text@1",
@@ -17847,32 +18331,63 @@
                   "dataType": "pg/text",
                   "nullable": false
                 },
-                "status": {
-                  "codecId": "pg/text@1",
-                  "dataType": "pg/text",
+                "requiredApprovals": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "kind": "literal",
+                    "value": 1
+                  },
                   "nullable": false
+                },
+                "status": {
+                  "codecId": "pg/enum@1",
+                  "dataType": "pg/enum",
+                  "default": {
+                    "kind": "literal",
+                    "value": "PENDING"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "typeName": "AuditApprovalStatus"
+                  },
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "AuditApprovalStatus",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
                 },
                 "targetLevel": {
                   "codecId": "pg/int4@1",
                   "dataType": "pg/int4",
-                  "nullable": false
+                  "nullable": true
                 },
                 "targetRole": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
-                  "nullable": false
+                  "nullable": true
                 },
                 "updatedAt": {
                   "codecId": "pg/timestamptz-date@1",
                   "dataType": "pg/timestamptz",
                   "nullable": false,
                   "typeParams": {
-                    "precision": 3
+                    "precision": 6
                   }
                 }
               },
               "foreignKeys": [],
               "indexes": [
+                {
+                  "columns": [
+                    "action",
+                    "status"
+                  ],
+                  "name": "audit_approval_request_action_status_idx_842af25b",
+                  "prefix": "audit_approval_request_action_status_idx",
+                  "unique": false
+                },
                 {
                   "columns": [
                     "requesterId",
@@ -17901,11 +18416,169 @@
               "uniques": [
                 {
                   "columns": [
-                    "approvalToken"
+                    "approvalTokenHash"
                   ],
-                  "name": "audit_approval_request_approvalToken_key"
+                  "name": "audit_approval_request_approvalTokenHash_key"
                 }
               ]
+            },
+            "audit_archive_batch": {
+              "columns": {
+                "archivedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 6
+                  }
+                },
+                "archivedById": {
+                  "codecId": "sql/varchar@1",
+                  "dataType": "pg/varchar",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 120
+                  }
+                },
+                "eventsCount": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "firstHash": {
+                  "codecId": "sql/varchar@1",
+                  "dataType": "pg/varchar",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 64
+                  }
+                },
+                "format": {
+                  "codecId": "sql/varchar@1",
+                  "dataType": "pg/varchar",
+                  "default": {
+                    "kind": "literal",
+                    "value": "jsonl"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 10
+                  }
+                },
+                "fromSequence": {
+                  "codecId": "pg/int8@1",
+                  "dataType": "pg/int8",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "lastHash": {
+                  "codecId": "sql/varchar@1",
+                  "dataType": "pg/varchar",
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 64
+                  }
+                },
+                "metadata": {
+                  "codecId": "pg/jsonb@1",
+                  "dataType": "pg/jsonb",
+                  "nullable": true
+                },
+                "purgedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 6
+                  }
+                },
+                "segmentHash": {
+                  "codecId": "sql/varchar@1",
+                  "dataType": "pg/varchar",
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 64
+                  }
+                },
+                "status": {
+                  "codecId": "sql/varchar@1",
+                  "dataType": "pg/varchar",
+                  "default": {
+                    "kind": "literal",
+                    "value": "SEALED"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 20
+                  }
+                },
+                "storagePath": {
+                  "codecId": "sql/varchar@1",
+                  "dataType": "pg/varchar",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 500
+                  }
+                },
+                "streamId": {
+                  "codecId": "sql/varchar@1",
+                  "dataType": "pg/varchar",
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 120
+                  }
+                },
+                "toSequence": {
+                  "codecId": "pg/int8@1",
+                  "dataType": "pg/int8",
+                  "nullable": false
+                },
+                "verifiedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 6
+                  }
+                }
+              },
+              "foreignKeys": [],
+              "indexes": [
+                {
+                  "columns": [
+                    "status",
+                    "archivedAt"
+                  ],
+                  "name": "audit_archive_batch_status_idx_56f08195",
+                  "prefix": "audit_archive_batch_status_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "streamId",
+                    "fromSequence",
+                    "toSequence"
+                  ],
+                  "name": "audit_archive_batch_stream_range_idx_19bdf62e",
+                  "prefix": "audit_archive_batch_stream_range_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ],
+                "name": "audit_archive_batch_pkey"
+              },
+              "uniques": []
             },
             "audit_chain_head": {
               "columns": {
@@ -17993,13 +18666,34 @@
                   },
                   "nullable": false,
                   "typeParams": {
-                    "precision": 3
+                    "precision": 6
                   }
                 },
                 "description": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
                   "nullable": true
+                },
+                "domain": {
+                  "codecId": "sql/varchar@1",
+                  "dataType": "pg/varchar",
+                  "default": {
+                    "kind": "literal",
+                    "value": "SYSTEM"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 60
+                  }
+                },
+                "enabled": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": true
+                  },
+                  "nullable": false
                 },
                 "event": {
                   "codecId": "pg/text@1",
@@ -18051,16 +18745,25 @@
                   "nullable": false
                 },
                 "severity": {
-                  "codecId": "pg/text@1",
-                  "dataType": "pg/text",
-                  "nullable": false
+                  "codecId": "pg/enum@1",
+                  "dataType": "pg/enum",
+                  "nullable": false,
+                  "typeParams": {
+                    "typeName": "AuditSeverity"
+                  },
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "AuditSeverity",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
                 },
                 "updatedAt": {
                   "codecId": "pg/timestamptz-date@1",
                   "dataType": "pg/timestamptz",
                   "nullable": false,
                   "typeParams": {
-                    "precision": 3
+                    "precision": 6
                   }
                 },
                 "whoCanDelete": {
@@ -18398,6 +19101,11 @@
                   },
                   "nullable": false
                 },
+                "sequence": {
+                  "codecId": "pg/int8@1",
+                  "dataType": "pg/int8",
+                  "nullable": true
+                },
                 "sessionId": {
                   "codecId": "sql/varchar@1",
                   "dataType": "pg/varchar",
@@ -18430,6 +19138,18 @@
                   "nullable": true,
                   "typeParams": {
                     "length": 20
+                  }
+                },
+                "streamId": {
+                  "codecId": "sql/varchar@1",
+                  "dataType": "pg/varchar",
+                  "default": {
+                    "kind": "literal",
+                    "value": "audit-global"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 120
                   }
                 },
                 "success": {
@@ -18528,6 +19248,15 @@
                   ],
                   "name": "audit_log_status_idx_e98638ab",
                   "prefix": "audit_log_status_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "streamId",
+                    "sequence"
+                  ],
+                  "name": "audit_log_stream_sequence_idx_0754cc03",
+                  "prefix": "audit_log_stream_sequence_idx",
                   "unique": false
                 },
                 {
@@ -30427,6 +31156,19 @@
                 "REJECTED"
               ]
             },
+            "AuditApprovalStatus": {
+              "kind": "valueSet",
+              "values": [
+                "REQUESTED",
+                "PENDING",
+                "APPROVED",
+                "EXECUTING",
+                "COMPLETED",
+                "REJECTED",
+                "EXPIRED",
+                "CANCELLED"
+              ]
+            },
             "AuditSeverity": {
               "kind": "valueSet",
               "values": [
@@ -30623,10 +31365,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "e930969e57e00be5b9043456890f0ef65c23fe3d0f7e9914ad33e84d33d84650"
+    "storageHash": "8b2c1a3a94be1a16ec4869ee6644d6f1359b47ac8ab9be77aa0c53db912b358e"
   },
   "execution": {
-    "executionHash": "78e7c6bc90b9ef50b8db77ce7aff5dc5671827f802264cbe1c95ded8df8b710f",
+    "executionHash": "8ddfd5710649f415de06ed813302329c8275734d3bbee52ebad0633af70de9e0",
     "mutations": {
       "defaults": [
         {
@@ -30784,14 +31526,14 @@
             "id": "timestampNow",
             "kind": "generator",
             "params": {
-              "precision": 3
+              "precision": 6
             }
           },
           "onUpdate": {
             "id": "timestampNow",
             "kind": "generator",
             "params": {
-              "precision": 3
+              "precision": 6
             }
           },
           "ref": {
@@ -30816,19 +31558,30 @@
             "id": "timestampNow",
             "kind": "generator",
             "params": {
-              "precision": 3
+              "precision": 6
             }
           },
           "onUpdate": {
             "id": "timestampNow",
             "kind": "generator",
             "params": {
-              "precision": 3
+              "precision": 6
             }
           },
           "ref": {
             "entry": "audit_approval_request",
             "field": "updatedAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv7",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "audit_archive_batch",
+            "field": "id",
             "namespace": "public"
           }
         },
@@ -30880,14 +31633,14 @@
             "id": "timestampNow",
             "kind": "generator",
             "params": {
-              "precision": 3
+              "precision": 6
             }
           },
           "onUpdate": {
             "id": "timestampNow",
             "kind": "generator",
             "params": {
-              "precision": 3
+              "precision": 6
             }
           },
           "ref": {
