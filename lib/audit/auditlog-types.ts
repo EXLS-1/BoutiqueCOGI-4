@@ -93,6 +93,7 @@ export type AuditEntity = typeof AUDIT_ENTITIES[keyof typeof AUDIT_ENTITIES];
 // ───────────────────────────────────────────
 export const AUDIT_SEVERITY = {
   INFO: "INFO",
+  LOW: "LOW",
   WARNING: "WARNING",
   ERROR: "ERROR",
   CRITICAL: "CRITICAL",
@@ -194,10 +195,19 @@ export interface AuditLogEntry {
 
 export interface AuditLogFilter {
   userId?: string;
+  actorId?: string;
+  actorType?: string;
+  actorName?: string;
+  actorEmail?: string;
   action?: AuditAction | string;
   entity?: AuditEntity | string;
   entityId?: string;
+  ipAddress?: string;
+  traceId?: string;
+  correlationId?: string;
   severity?: AuditSeverity;
+  status?: "SUCCESS" | "FAILED" | "PENDING";
+  success?: boolean;
   startDate?: Date;
   endDate?: Date;
   search?: string;
@@ -219,8 +229,10 @@ export interface AuditLogRecord {
   entity: string | null;
   entityId: string | null;
   userId: string | null;
-  actorId: string;
-  actorType: string;
+  actorId: string | null;
+  actorType: string | null;
+  actorName?: string | null;
+  actorEmail?: string | null;
   impersonatedBy: string | null;
   roleLevel: number | null;
   oldValue: AuditJsonValue;
@@ -230,6 +242,12 @@ export interface AuditLogRecord {
   userAgent: string | null;
   sessionId: string | null;
   traceId: string | null;
+  correlationId?: string | null;
+  requestPath?: string | null;
+  requestMethod?: string | null;
+  browser?: string | null;
+  os?: string | null;
+  device?: string | null;
   reason: string | null;
   status: string | null;
   success: boolean | null;

@@ -1,3 +1,5 @@
+import "server-only";
+
 import { createHash, randomUUID } from "node:crypto";
 import { db } from "@/prisma/db";
 import type { AuditJsonValue } from "@/lib/audit/auditlog-types";
@@ -12,6 +14,7 @@ type AuditOutboxRow = {
   eventType: string;
   schemaVersion: number;
   payload: Record<string, unknown>;
+  attempts: number;
 };
 
 type ProcessOptions = {
@@ -37,10 +40,14 @@ function calculateRetryDelay(attempts: number): number {
 }
 
 function normalizeError(error: unknown): string {
-  if (error instanceof Error) return error.message.slice(0, 2000);
-  if (typeof error === "string") return error.slice(0, 2000);
+  const redact = (message: string) => message
+    .replace(/\b(Bearer\s+)\S+/gi, "$1[REDACTED]")
+    .replace(/([?&](?:access_token|refresh_token|token|api_key|apikey|secret|password)=)[^&\s]+/gi, "$1[REDACTED]")
+    .replace(/\b(password|token|secret|api[_-]?key)\s*[:=]\s*[^\s,;]+/gi, "$1=[REDACTED]");
+  if (error instanceof Error) return redact(error.message).slice(0, 2000);
+  if (typeof error === "string") return redact(error).slice(0, 2000);
   try {
-    return JSON.stringify(error).slice(0, 2000);
+    return redact(JSON.stringify(error) ?? String(error)).slice(0, 2000);
   } catch {
     return "[UNSERIALIZABLE_ERROR]";
   }
@@ -60,9 +67,15 @@ function stableStringify(value: unknown): string {
     .join(",")}}`;
 }
 
-function hashAuditEvent(payload: Record<string, unknown>, previousHash: string | null): string {
+function hashAuditEvent(
+  row: AuditOutboxRow,
+  previousHash: string | null,
+): string {
   const hashPayload = stableStringify({
-    payload,
+    eventId: row.eventId ?? row.id,
+    eventType: row.eventType,
+    schemaVersion: row.schemaVersion,
+    payload: row.payload,
     previousHash,
   });
   return createHash("sha256").update(hashPayload).digest("hex");
@@ -77,44 +90,47 @@ async function claimOutboxRows(
   const plan = db.raw.sql`
     WITH candidates AS (
       SELECT id
-      FROM audit_outbox
-      WHERE processed_at IS NULL
-        AND failed_at IS NULL
-        AND dead_lettered_at IS NULL
-        AND next_attempt_at <= NOW()
-        AND (locked_until IS NULL OR locked_until <= NOW())
-      ORDER BY created_at
-      FOR UPDATE SKIP LOCKED
+      FROM "public"."audit_outbox"
+      WHERE "processedAt" IS NULL
+        AND "failedAt" IS NULL
+        AND "deadLetteredAt" IS NULL
+        AND "nextAttemptAt" <= NOW()
+        AND ("lockedUntil" IS NULL OR "lockedUntil" <= NOW())
+      ORDER BY "createdAt"
       LIMIT ${limit}
+      FOR UPDATE SKIP LOCKED
     ),
     claimed AS (
-      UPDATE audit_outbox AS outbox
+      UPDATE "public"."audit_outbox" AS outbox
       SET
-        locked_at = NOW(),
-        locked_by = ${workerId},
-        locked_until = ${lockExpiresAt.toISOString()},
-        attempts = attempts + 1
+        "lockedAt" = NOW(),
+        "lockedBy" = ${workerId},
+        "lockedUntil" = ${lockExpiresAt},
+        "attempts" = outbox."attempts" + 1
       FROM candidates
-      WHERE outbox.id = candidates.id
+      WHERE outbox."id" = candidates.id
       RETURNING
-        outbox.id,
-        outbox.event_id,
-        outbox.event_type,
-        outbox.schema_version,
-        outbox.payload
+        outbox."id",
+        outbox."eventId",
+        outbox."eventType",
+        outbox."schemaVersion",
+        outbox."attempts",
+        outbox."payload"
     )
     SELECT
-      id,
-      event_id AS "eventId",
-      event_type AS "eventType",
-      schema_version AS "schemaVersion",
-      payload
+      "id",
+      "eventId",
+      "eventType",
+      "schemaVersion",
+      "attempts",
+      "payload"
     FROM claimed
   `.returnsRow({
     id: "pg/uuid@1",
     eventId: "pg/uuid@1",
     eventType: "pg/text@1",
     schemaVersion: "pg/int4@1",
+    attempts: "pg/int4@1",
     payload: "pg/jsonb@1",
   }).build();
 
@@ -124,9 +140,17 @@ async function claimOutboxRows(
 async function persistAuditEvent(row: AuditOutboxRow): Promise<void> {
   await db.transaction(async (tx) => {
     const lockPlan = tx.raw.sql`
-      SELECT pg_advisory_xact_lock(${8_207_614_301}) AS locked
+      SELECT pg_advisory_xact_lock(hashtext(${AUDIT_STREAM_ID})) IS NULL AS locked
     `.returnsRow({ locked: "pg/bool@1" }).build();
     await tx.query(lockPlan);
+
+    const existing = await tx.orm.public.AuditLog
+      .where({ id: row.eventId ?? row.id })
+      .first();
+
+    // The worker may have committed AuditLog and crashed before marking the
+    // outbox row. The stable event id makes that retry an acknowledged success.
+    if (existing) return;
 
     const chainHead = await tx.orm.public.AuditChainHead
       .where({ streamId: AUDIT_STREAM_ID })
@@ -135,7 +159,7 @@ async function persistAuditEvent(row: AuditOutboxRow): Promise<void> {
     const payload = row.payload;
     const previousHash =
       typeof chainHead?.lastHash === "string" ? chainHead.lastHash : null;
-    const hash = hashAuditEvent(payload, previousHash);
+    const hash = hashAuditEvent(row, previousHash);
     const createdAt =
       typeof payload.createdAt === "string"
         ? new Date(payload.createdAt)
@@ -220,9 +244,12 @@ async function persistAuditEvent(row: AuditOutboxRow): Promise<void> {
   });
 }
 
-async function markOutboxProcessed(row: AuditOutboxRow): Promise<void> {
+async function markOutboxProcessed(
+  row: AuditOutboxRow,
+  workerId: string,
+): Promise<void> {
   await db.orm.public.AuditOutbox
-    .where({ id: row.id })
+    .where({ id: row.id, lockedBy: workerId })
     .update({
       processedAt: new Date(),
       failedAt: null,
@@ -236,21 +263,19 @@ async function markOutboxProcessed(row: AuditOutboxRow): Promise<void> {
 
 async function markOutboxFailure(
   row: AuditOutboxRow,
+  workerId: string,
   error: unknown,
 ): Promise<"retried" | "deadLettered"> {
-  const attempts = await db.orm.public.AuditOutbox
-    .where({ id: row.id })
-    .first();
-  const attemptCount = attempts?.attempts ?? 1;
+  const attemptCount = row.attempts;
   const exhausted = attemptCount >= DEFAULT_MAX_ATTEMPTS;
   const retryAt = new Date(Date.now() + calculateRetryDelay(attemptCount));
 
   await db.orm.public.AuditOutbox
-    .where({ id: row.id })
+    .where({ id: row.id, lockedBy: workerId })
     .update({
       failedAt: exhausted ? new Date() : null,
       deadLetteredAt: exhausted ? new Date() : null,
-      nextAttemptAt: exhausted ? retryAt : retryAt,
+      nextAttemptAt: retryAt,
       lockedAt: null,
       lockedBy: null,
       lockedUntil: null,
@@ -277,11 +302,11 @@ export async function processAuditOutbox(
   for (const row of rows) {
     try {
       await persistAuditEvent(row);
-      await markOutboxProcessed(row);
+      await markOutboxProcessed(row, workerId);
       result.processed += 1;
     } catch (error) {
       result.failed += 1;
-      const outcome = await markOutboxFailure(row, error);
+      const outcome = await markOutboxFailure(row, workerId, error);
       result[outcome] += 1;
     }
   }
@@ -294,13 +319,41 @@ export async function enqueueAuditOutbox(
   eventType: string,
   payload: Record<string, unknown>,
 ): Promise<void> {
-  await db.orm.public.AuditOutbox.create({
-    eventId,
-    eventType,
-    schemaVersion: 1,
-    payload: JSON.parse(JSON.stringify(payload)) as AuditJsonValue,
-    attempts: 0,
-    nextAttemptAt: new Date(),
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(eventId)) {
+    throw new Error("Audit outbox eventId must be a valid UUID.");
+  }
+  const normalizedEventType = eventType.trim();
+  if (!normalizedEventType || normalizedEventType.length > 120) {
+    throw new Error("Audit outbox eventType must be a non-empty value of at most 120 characters.");
+  }
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+    throw new Error("Audit outbox payload must be a JSON object.");
+  }
+  let serializedPayload: string;
+  try {
+    const serialized = JSON.stringify(payload);
+    if (typeof serialized !== "string") {
+      throw new Error("payload is not JSON serializable");
+    }
+    serializedPayload = serialized;
+  } catch {
+    throw new Error("Audit outbox payload must be serializable JSON.");
+  }
+  if (Buffer.byteLength(serializedPayload, "utf8") > 64 * 1024) {
+    throw new Error("Audit outbox payload exceeds the 64 KB limit.");
+  }
+
+  await db.orm.public.AuditOutbox.where({ eventId }).upsert({
+    create: {
+      eventId,
+      eventType: normalizedEventType,
+      schemaVersion: 1,
+      payload: JSON.parse(serializedPayload) as AuditJsonValue,
+      attempts: 0,
+      nextAttemptAt: new Date(),
+    },
+    // Re-enqueueing the same stable event id must not rewrite its evidence.
+    update: { eventId },
   });
 }
 

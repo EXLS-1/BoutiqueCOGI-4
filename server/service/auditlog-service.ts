@@ -2,12 +2,11 @@
 // ============================================
 // SERVICE PRINCIPAL D'AUDIT LOG (DURCI - @prisma/orm-postgres)
 // ============================================
-"use server";
+import "server-only";
 
 import { db } from "@/prisma/db";
 import type {
   AuditJsonValue as JsonValue,
-  AuditLogRecord,
   AuditLogsPageResult,
   AuditLogQuery,
   AuditLogFilter,
@@ -25,15 +24,18 @@ import { generateUUIDv7, isValidUuidV7 } from "@/lib/utils/uuid";
 import { currentUser } from "@clerk/nextjs/server";
 import { getCurrentUserWithRole } from "@/lib/rbac/rbac-server";
 import { enqueueAuditOutbox } from "@/server/service/audit-outbox-service";
+import { or } from "@prisma/orm-postgres/orm-client";
 
 // ─────────────────────────────────────────────
 // WHITELISTS & TYPES
 // ─────────────────────────────────────────────
 
-const VALID_SEVERITIES = ["INFO", "WARNING", "ERROR", "CRITICAL"] as const;
+const VALID_SEVERITIES = ["INFO", "LOW", "WARNING", "ERROR", "CRITICAL"] as const;
 const VALID_ACTOR_TYPES = [
   "user",
   "system",
+  "webhook",
+  "api",
   "service_account",
   "admin",
   "anonymous",
@@ -99,61 +101,6 @@ export interface LogAuditInput {
   duration?: number;
   oldValue?: unknown;
   newValue?: unknown;
-}
-
-interface AuditCollectionAdapter {
-  create(data: AuditCreateInput): Promise<unknown>;
-  count(field?: string): Promise<unknown>;
-  find?(args?: Record<string, unknown>): Promise<unknown>;
-  groupBy?(fields: string[]): {
-    execute?: () => Promise<unknown>;
-    then?: never;
-  } & PromiseLike<unknown>;
-}
-
-interface PostgresClientAdapter {
-  transaction<R>(
-    fn: (tx: {
-      orm?: { public?: { AuditLog?: AuditCollectionAdapter } };
-      executeRaw?: (strings: TemplateStringsArray, ...values: unknown[]) => Promise<unknown>;
-      sql?: (strings: TemplateStringsArray, ...values: unknown[]) => Promise<unknown>;
-    }) => PromiseLike<R>
-  ): Promise<R>;
-  queryRaw?: (strings: TemplateStringsArray, ...values: unknown[]) => Promise<unknown>;
-  sql?: (strings: TemplateStringsArray, ...values: unknown[]) => Promise<unknown>;
-  orm: {
-    public: {
-      AuditLog: AuditCollectionAdapter;
-    };
-  };
-}
-
-// ─────────────────────────────────────────────
-// ADAPTATEUR @prisma/orm-postgres
-// ─────────────────────────────────────────────
-
-function getPostgresClient(): PostgresClientAdapter {
-  return db as unknown as PostgresClientAdapter;
-}
-
-function getAuditCollection(
-  tx?: { orm?: { public?: { AuditLog?: AuditCollectionAdapter } } }
-): AuditCollectionAdapter {
-  return tx?.orm?.public?.AuditLog ?? getPostgresClient().orm.public.AuditLog;
-}
-
-async function runRawSql(
-  strings: TemplateStringsArray,
-  ...values: unknown[]
-): Promise<unknown> {
-  const client = getPostgresClient();
-  if (typeof client.sql === "function") {
-    return client.sql(strings, ...values);
-  }
-  if (typeof client.queryRaw === "function") {
-    return client.queryRaw(strings, ...values);
-  }
-  throw new Error("Aucune méthode SQL brute disponible sur db (@prisma/orm-postgres)");
 }
 
 // ─────────────────────────────────────────────
@@ -235,13 +182,20 @@ function resolveSeverity(severity?: AuditSeverity, success?: boolean): AuditSeve
 
 function normalizeErrorMessage(error: unknown): string | null {
   if (error === undefined || error === null) return null;
-  if (error instanceof Error) return error.message.slice(0, 2000);
-  if (typeof error === "string") return error.slice(0, 2000);
+  if (error instanceof Error) return redactErrorText(error.message).slice(0, 2000);
+  if (typeof error === "string") return redactErrorText(error).slice(0, 2000);
   try {
-    return JSON.stringify(error).slice(0, 2000);
+    return redactErrorText(JSON.stringify(error) ?? String(error)).slice(0, 2000);
   } catch {
     return "[UNSERIALIZABLE_ERROR]";
   }
+}
+
+function redactErrorText(message: string): string {
+  return message
+    .replace(/\b(Bearer\s+)\S+/gi, "$1[REDACTED]")
+    .replace(/([?&](?:access_token|refresh_token|token|api_key|apikey|secret|password)=)[^&\s]+/gi, "$1[REDACTED]")
+    .replace(/\b(password|token|secret|api[_-]?key)\s*[:=]\s*[^\s,;]+/gi, "$1=[REDACTED]");
 }
 
 function clampInt(
@@ -320,7 +274,7 @@ function sanitizeNode(
     return iso;
   }
   if (value instanceof Error) {
-    const msg = value.message.slice(0, MAX_STRING_LEN);
+    const msg = redactErrorText(value.message).slice(0, MAX_STRING_LEN);
     opts.budget.remainingChars -= msg.length + 32;
     return { name: value.name, message: msg, stack: "[REDACTED]" };
   }
@@ -397,7 +351,8 @@ function sanitizeNode(
         opts.budget.truncated = true;
         break;
       }
-      if (SENSITIVE_KEYS.has(k.toLowerCase())) {
+      const lowerKey = k.toLowerCase();
+      if ([...SENSITIVE_KEYS].some((sensitive) => lowerKey.includes(sensitive))) {
         out[k] = "[REDACTED]";
         opts.budget.remainingChars -= k.length + 12;
       } else {
@@ -462,7 +417,9 @@ async function resolveCurrentActor(): Promise<ResolvedActor | null> {
       ).sessionClaims;
       const rawLevel = claims?.custom?.roleLevel;
       const parsed = Number(rawLevel);
-      const level = Number.isFinite(parsed) ? parsed : 7;
+      const level = Number.isFinite(parsed)
+        ? Math.min(8, Math.max(0, Math.floor(parsed)))
+        : 7;
       return { id: clerkUser.id.trim(), level };
     }
   } catch (clerkError) {
@@ -496,32 +453,50 @@ export async function logAudit(data: LogAuditInput): Promise<void> {
     if (!data || typeof data.action !== "string" || data.action.trim().length === 0) {
       throw new Error("logAudit: 'action' doit être une chaîne non vide");
     }
+    if (data.action.trim().length > 120) {
+      throw new Error("logAudit: 'action' dépasse la limite de 120 caractères");
+    }
+    if (data.entity && data.entity.length > 60) {
+      throw new Error("logAudit: 'entity' dépasse la limite de 60 caractères");
+    }
+    if (data.entityId && data.entityId.length > 120) {
+      throw new Error("logAudit: 'entityId' dépasse la limite de 120 caractères");
+    }
 
     if (data.userId !== undefined) {
       assertValidUserId(data.userId);
+    }
+    if (data.actorId !== undefined && (data.actorId.trim().length === 0 || data.actorId.length > 120)) {
+      throw new Error("actorId doit contenir entre 1 et 120 caractères.");
     }
     if (data.actorType !== undefined) {
       assertValidActorType(data.actorType);
     }
 
+    const isNonUserActor =
+      data.actorType === "system" ||
+      data.actorType === "webhook" ||
+      data.actorType === "api" ||
+      data.actorType === "service_account";
     const severity = resolveSeverity(data.severity, data.success);
-    const resolvedActor = await resolveCurrentActor();
+    const resolvedActor = isNonUserActor ? null : await resolveCurrentActor();
 
     const explicitUserId = data.userId?.trim() ?? null;
-    const effectiveUserId = resolvedActor?.id ?? explicitUserId;
+    const effectiveUserId = explicitUserId ?? (isNonUserActor ? null : resolvedActor?.id ?? null);
+    const effectiveActorId =
+      data.actorId?.trim() ?? (isNonUserActor ? null : resolvedActor?.id ?? explicitUserId);
     const effectiveRoleLevel =
       typeof data.roleLevel === "number" &&
       Number.isFinite(data.roleLevel) &&
       data.roleLevel > 0
-        ? data.roleLevel
+        ? Math.min(8, Math.floor(data.roleLevel))
         : resolvedActor?.level ?? 0;
 
-    const actorType: ActorType =
-      data.actorType ?? (effectiveUserId ? "user" : "anonymous");
+    const actorType: ActorType = data.actorType ?? (effectiveActorId ? "user" : "anonymous");
 
     const traceId =
       typeof data.traceId === "string" && data.traceId.trim().length > 0
-        ? data.traceId.trim()
+        ? data.traceId.trim().slice(0, 120)
         : generateUUIDv7();
 
     const sanitizedMeta = sanitizeMetadata(data.metadata);
@@ -540,27 +515,27 @@ export async function logAudit(data: LogAuditInput): Promise<void> {
       entity: data.entity ?? null,
       entityId: data.entityId ?? null,
       userId: effectiveUserId,
-      actorId: data.actorId ?? effectiveUserId ?? "anonymous",
+      actorId: effectiveActorId ?? "anonymous",
       actorType,
       impersonatedBy: data.impersonatedBy ?? null,
       roleLevel: effectiveRoleLevel,
       oldValue: sanitizePayload(data.oldValue, AUDIT_MAX_PAYLOAD_SIZE),
       newValue: sanitizePayload(data.newValue, AUDIT_MAX_PAYLOAD_SIZE),
       metadata: metadataPayload,
-      ipAddress: data.ipAddress ?? null,
-      userAgent: data.userAgent ?? null,
-      sessionId: data.sessionId ?? null,
+      ipAddress: data.ipAddress?.slice(0, 45) ?? null,
+      userAgent: data.userAgent ? redactErrorText(data.userAgent).slice(0, 2000) : null,
+      sessionId: data.sessionId?.slice(0, 120) ?? null,
       traceId,
-      reason: data.reason ?? null,
+      reason: data.reason ? redactErrorText(data.reason).slice(0, 2000) : null,
       status: data.success === false ? "FAILED" : "SUCCESS",
       success: data.success ?? true,
       error: normalizeErrorMessage(data.error),
-      errorCode: data.errorCode ?? null,
-      details: data.details ?? null,
+      errorCode: data.errorCode ? redactErrorText(data.errorCode).slice(0, 60) : null,
+      details: data.details ? redactErrorText(data.details).slice(0, 2000) : null,
       severity,
       duration:
         typeof data.duration === "number" && Number.isFinite(data.duration)
-          ? data.duration
+          ? Math.min(2_147_483_647, Math.max(0, Math.floor(data.duration)))
           : null,
     };
 
@@ -589,43 +564,10 @@ export async function logAudit(data: LogAuditInput): Promise<void> {
 // LECTURE PAGINÉE
 // ─────────────────────────────────────────────
 
-function matchesAuditFilter(
-  row: AuditLogRecord,
-  filter: AuditLogFilter
-): boolean {
-  if (filter.userId && row.userId !== filter.userId.trim()) return false;
-  if (filter.action && row.action !== filter.action) return false;
-  if (filter.entity && row.entity !== filter.entity) return false;
-  if (filter.entityId && row.entityId !== filter.entityId) return false;
-  if (filter.severity && row.severity !== filter.severity) return false;
-
-  if (filter.startDate || filter.endDate) {
-    const createdTime = new Date(row.createdAt).getTime();
-    if (Number.isNaN(createdTime)) return false;
-    if (filter.startDate && createdTime < filter.startDate.getTime()) return false;
-    if (filter.endDate && createdTime > filter.endDate.getTime()) return false;
-  }
-
-  if (typeof filter.search === "string" && filter.search.trim().length > 0) {
-    const needle = filter.search.trim().slice(0, 200).toLowerCase();
-    const haystack = [
-      row.action ?? "",
-      row.entity ?? "",
-      row.reason ?? "",
-      row.details ?? "",
-    ]
-      .join(" ")
-      .toLowerCase();
-    if (!haystack.includes(needle)) return false;
-  }
-
-  return true;
-}
-
 export async function getAuditLogs(
   query: AuditLogQuery = {}
 ): Promise<AuditLogsPageResult> {
-  const page = clampInt(query.page, 1, 1, Number.MAX_SAFE_INTEGER);
+  const page = clampInt(query.page, 1, 1, 1_000_000);
   const limit = clampInt(query.limit, AUDIT_DEFAULT_LIMIT, 1, AUDIT_MAX_LIMIT);
 
   const fallback: AuditLogsPageResult = {
@@ -658,38 +600,88 @@ export async function getAuditLogs(
       ? (query.orderDirection as OrderDirection)
       : "desc";
 
-    const collection = getAuditCollection();
-    const rawResult =
-      typeof collection.find === "function"
-        ? await collection.find({ limit: AUDIT_MAX_LIMIT * 10 })
-        : [];
+    if (filter.startDate && Number.isNaN(filter.startDate.getTime())) {
+      throw new Error("Date de début invalide.");
+    }
+    if (filter.endDate && Number.isNaN(filter.endDate.getTime())) {
+      throw new Error("Date de fin invalide.");
+    }
+    if (filter.startDate && filter.endDate && filter.startDate > filter.endDate) {
+      throw new Error("La date de début doit précéder la date de fin.");
+    }
 
-    const allRows = Array.isArray(rawResult)
-      ? (rawResult as AuditLogRecord[])
-      : [];
-
-    const filtered = allRows.filter((row) => matchesAuditFilter(row, filter));
-    const dirFactor = safeOrderDir === "asc" ? 1 : -1;
-
-    filtered.sort((a, b) => {
-      if (safeOrderBy === "severity") {
-        const rank: Record<string, number> = {
-          INFO: 1,
-          WARNING: 2,
-          ERROR: 3,
-          CRITICAL: 4,
-        };
-        const diff = (rank[a.severity ?? "INFO"] ?? 0) - (rank[b.severity ?? "INFO"] ?? 0);
-        return diff * dirFactor;
+    // Compose filters in PostgreSQL. Never load the audit table to paginate or
+    // search it in application memory.
+    let collection: any = db.orm.public.AuditLog;
+    const exactFilters: Record<string, unknown> = {
+      userId: filter.userId?.trim(),
+      actorId: filter.actorId?.trim(),
+      actorName: filter.actorName?.trim(),
+      actorEmail: filter.actorEmail?.trim(),
+      action: filter.action?.trim(),
+      entity: filter.entity?.trim(),
+      entityId: filter.entityId?.trim(),
+      ipAddress: filter.ipAddress?.trim(),
+      traceId: filter.traceId?.trim(),
+      correlationId: filter.correlationId?.trim(),
+      actorType: filter.actorType?.trim(),
+      severity: filter.severity,
+      status: filter.status,
+      success: filter.success,
+    };
+    for (const [field, value] of Object.entries(exactFilters)) {
+      if (value !== undefined && value !== "") {
+        collection = collection.where({ [field]: value });
       }
-      const timeA = new Date(a.createdAt).getTime();
-      const timeB = new Date(b.createdAt).getTime();
-      return (timeA - timeB) * dirFactor;
-    });
+    }
+    if (filter.startDate) {
+      collection = collection.where((audit: any) => audit.createdAt.gte(filter.startDate));
+    }
+    if (filter.endDate) {
+      collection = collection.where((audit: any) => audit.createdAt.lte(filter.endDate));
+    }
+    if (filter.search?.trim()) {
+      const pattern = `%${filter.search.trim().slice(0, 200).replace(/[\\%_]/g, "\\$&")}%`;
+      collection = collection.where((audit: any) =>
+        or(
+          audit.action.ilike(pattern),
+          audit.entity.ilike(pattern),
+          audit.entityId.ilike(pattern),
+          audit.userId.ilike(pattern),
+          audit.actorId.ilike(pattern),
+          audit.actorName.ilike(pattern),
+          audit.actorEmail.ilike(pattern),
+          audit.ipAddress.ilike(pattern),
+          audit.traceId.ilike(pattern),
+          audit.correlationId.ilike(pattern),
+        ),
+      );
+    }
 
-    const total = filtered.length;
-    const offset = (page - 1) * limit;
-    const logs = filtered.slice(offset, offset + limit);
+    const countQuery = collection.aggregate((aggregate: any) => ({
+      total: aggregate.count(),
+    }));
+    const orderDirection = safeOrderDir === "asc";
+    const pageQuery = collection
+      .orderBy(
+        safeOrderBy === "severity"
+          ? [
+              (audit: any) => (orderDirection ? audit.severity.asc() : audit.severity.desc()),
+              (audit: any) => (orderDirection ? audit.createdAt.asc() : audit.createdAt.desc()),
+              (audit: any) => (orderDirection ? audit.id.asc() : audit.id.desc()),
+            ]
+          : [
+              (audit: any) => (orderDirection ? audit.createdAt.asc() : audit.createdAt.desc()),
+              (audit: any) => (orderDirection ? audit.id.asc() : audit.id.desc()),
+            ],
+      )
+      .limit(limit)
+      .offset((page - 1) * limit);
+    const [countResult, logs] = await Promise.all([
+      countQuery,
+      pageQuery.all(),
+    ]);
+    const total = Number(countResult.total ?? 0);
 
     return {
       logs,
@@ -708,18 +700,6 @@ export async function getAuditLogs(
 // STATISTIQUES AGRÉGÉES
 // ─────────────────────────────────────────────
 
-function formatSqlDay(rawDate: Date | string): string {
-  if (rawDate instanceof Date) {
-    return Number.isNaN(rawDate.getTime())
-      ? "1970-01-01"
-      : rawDate.toISOString().slice(0, 10);
-  }
-  if (typeof rawDate === "string") {
-    return rawDate.slice(0, 10);
-  }
-  return "1970-01-01";
-}
-
 export async function getAuditStats(days = 30): Promise<AuditLogStats> {
   const empty: AuditLogStats = {
     total: 0,
@@ -733,44 +713,41 @@ export async function getAuditStats(days = 30): Promise<AuditLogStats> {
     const safeDays = clampInt(days, 30, 1, MAX_STATS_DAYS);
     const startDate = new Date();
     startDate.setUTCDate(startDate.getUTCDate() - safeDays);
-
-    const collection = getAuditCollection();
-    const rawRows =
-      typeof collection.find === "function"
-        ? await collection.find()
-        : [];
-    const rows = Array.isArray(rawRows) ? (rawRows as AuditLogRecord[]) : [];
-
-    const recent = rows.filter((row) => {
-      const t = new Date(row.createdAt).getTime();
-      return !Number.isNaN(t) && t >= startDate.getTime();
-    });
-
     const byAction: Record<string, number> = {};
     const byEntity: Record<string, number> = {};
     const bySeverity: Record<string, number> = {};
-    const dayMap = new Map<string, number>();
+    const collection = db.orm.public.AuditLog.where((audit) =>
+      audit.createdAt.gte(startDate),
+    );
+    const [totals, actions, entities, severities, dayRows] = await Promise.all([
+      collection.aggregate((aggregate) => ({ total: aggregate.count() })),
+      collection.groupBy("action").aggregate((aggregate) => ({ count: aggregate.count() })),
+      collection.groupBy("entity").aggregate((aggregate) => ({ count: aggregate.count() })),
+      collection.groupBy("severity").aggregate((aggregate) => ({ count: aggregate.count() })),
+      db.raw.sql`
+        SELECT
+          to_char(date_trunc('day', "createdAt"), 'YYYY-MM-DD') AS "date",
+          COUNT(*)::int4 AS "count"
+        FROM "public"."audit_log"
+        WHERE "createdAt" >= ${startDate}
+        GROUP BY date_trunc('day', "createdAt")
+        ORDER BY date_trunc('day', "createdAt")
+      `.returnsRow({ date: "pg/text@1", count: "pg/int4@1" }).build(),
+    ]);
 
-    for (const row of recent) {
-      if (row.action) {
-        byAction[row.action] = (byAction[row.action] ?? 0) + 1;
-      }
-      if (row.entity) {
-        byEntity[row.entity] = (byEntity[row.entity] ?? 0) + 1;
-      }
-      const sev = row.severity ?? "INFO";
-      bySeverity[sev] = (bySeverity[sev] ?? 0) + 1;
-
-      const dayKey = formatSqlDay(row.createdAt);
-      dayMap.set(dayKey, (dayMap.get(dayKey) ?? 0) + 1);
+    for (const row of actions as Array<{ action: string; count: number }>) {
+      byAction[row.action] = row.count;
     }
-
-    const byDay = Array.from(dayMap.entries())
-      .sort(([a], [b]) => a.localeCompare(b))
-      .map(([date, count]) => ({ date, count }));
+    for (const row of entities as Array<{ entity: string | null; count: number }>) {
+      if (row.entity) byEntity[row.entity] = row.count;
+    }
+    for (const row of severities as Array<{ severity: string; count: number }>) {
+      bySeverity[row.severity] = row.count;
+    }
+    const byDay = (await db.query(dayRows)) as Array<{ date: string; count: number }>;
 
     return {
-      total: recent.length,
+      total: totals.total,
       byAction,
       byEntity,
       bySeverity,
@@ -783,66 +760,13 @@ export async function getAuditStats(days = 30): Promise<AuditLogStats> {
 }
 
 // ─────────────────────────────────────────────
-// ARCHIVAGE & PURGE TRANSACTIONNELS
+// CONSERVATION (fail closed until an archive contract exists)
 // ─────────────────────────────────────────────
-
-function normalizeAffectedRows(raw: unknown): number {
-  if (typeof raw === "number" && Number.isFinite(raw)) {
-    return Math.max(0, Math.floor(raw));
-  }
-  if (typeof raw === "bigint") return Number(raw);
-  if (Array.isArray(raw)) return raw.length;
-  if (raw && typeof raw === "object" && "count" in raw) {
-    const c = (raw as { count: unknown }).count;
-    if (typeof c === "bigint") return Number(c);
-    if (typeof c === "number" && Number.isFinite(c)) {
-      return Math.max(0, Math.floor(c));
-    }
-  }
-  return 0;
-}
-
 export async function cleanupOldAuditLogs(
   retentionDays = AUDIT_RETENTION_DAYS
 ): Promise<{ archived: number; deleted: number }> {
-  const safeRetention = clampInt(
-    retentionDays,
-    AUDIT_RETENTION_DAYS,
-    1,
-    MAX_RETENTION_DAYS
+  clampInt(retentionDays, AUDIT_RETENTION_DAYS, 1, MAX_RETENTION_DAYS);
+  throw new Error(
+    "Audit retention is disabled: the Prisma contract has no archive model or chain-aware purge workflow."
   );
-
-  const cutoff = new Date();
-  cutoff.setUTCDate(cutoff.getUTCDate() - safeRetention);
-
-  try {
-    return await getPostgresClient().transaction(async (tx) => {
-      const execRaw =
-        typeof tx.executeRaw === "function"
-          ? tx.executeRaw
-          : typeof tx.sql === "function"
-            ? tx.sql
-            : runRawSql;
-
-      const archivedRaw = await execRaw`
-        INSERT INTO "AuditLogArchive"
-        SELECT * FROM "AuditLog"
-        WHERE "createdAt" < ${cutoff}
-        ON CONFLICT ("id") DO NOTHING
-      `;
-
-      const deletedRaw = await execRaw`
-        DELETE FROM "AuditLog"
-        WHERE "createdAt" < ${cutoff}
-      `;
-
-      return {
-        archived: normalizeAffectedRows(archivedRaw),
-        deleted: normalizeAffectedRows(deletedRaw),
-      };
-    });
-  } catch (error) {
-    console.error("[audit] Erreur dans cleanupOldAuditLogs:", error);
-    throw error;
-  }
 }
