@@ -1,5 +1,5 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
-import { AUDIT_HASH_DOMAIN } from "../domain/audit.constants";
+import { AUDIT_HASH_DOMAIN } from "../../../audit/audit.constants";
 
 /** Canonicalisation JSON déterministe : clés triées, BigInt -> string, undefined -> null. */
 export function canonicalizeJson(value: unknown): unknown {

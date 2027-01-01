@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { AUDIT_SEVERITIES, AUDIT_STATUSES, DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE } from "../domain/audit.constants";
+import { AUDIT_SEVERITIES, AUDIT_STATUSES, DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE } from "../../../audit/audit.constants";
 
 const optionalDate = z
   .union([z.date(), z.string().min(4).transform((v) => new Date(v))])

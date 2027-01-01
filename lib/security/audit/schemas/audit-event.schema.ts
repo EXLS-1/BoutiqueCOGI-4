@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { AUDIT_SEVERITIES } from "../domain/audit.constants";
+import { AUDIT_SEVERITIES } from "../../../audit/audit.constants";
 
 export const auditEventSchema = z.object({
   id: z.string().uuid().optional(),

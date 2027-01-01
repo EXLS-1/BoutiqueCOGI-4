@@ -7,7 +7,7 @@
  * ============================================
  */
 
-import { Severity, type AuditLogEntry } from "@/lib/audit/auditlog-types";
+import { type AuditSeverity as Severity, type AuditLogEntry } from "@/lib/audit/audit.types";
 import { ROLE_LEVELS } from "@/lib/rbac/rbac";
 
 // ⚡ Pas de PrismaClient plus — on accède à la DB via
@@ -26,8 +26,8 @@ type ContractSeverity = "INFO" | "LOW" | "WARNING" | "ERROR" | "CRITICAL";
 function toContractSeverity(sev: Severity): ContractSeverity {
   switch (sev) {
     case "CRITICAL": return "CRITICAL";
-    case "HIGH":     return "ERROR";
-    case "MEDIUM":   return "WARNING";
+    case "ERROR":     return "ERROR";
+    case "WARNING":   return "WARNING";
     case "LOW":      return "LOW";
     case "INFO":     return "INFO";
     default:
@@ -38,8 +38,8 @@ function toContractSeverity(sev: Severity): ContractSeverity {
 function fromContractSeverity(sev: ContractSeverity): Severity {
   switch (sev) {
     case "CRITICAL": return "CRITICAL";
-    case "ERROR":    return "HIGH";
-    case "WARNING":  return "MEDIUM";
+    case "ERROR":    return "ERROR";
+    case "WARNING":  return "WARNING";
     case "LOW":      return "LOW";
     case "INFO":     return "INFO";
   }

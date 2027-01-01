@@ -3,7 +3,7 @@ import "server-only";
 import { headers } from "next/headers";
 import { auth } from "@clerk/nextjs/server";
 import { db } from "@/prisma/db";
-import { ROLE_LEVELS } from "../domain/audit.constants";
+import { ROLE_LEVELS } from "../../../audit/audit.constants";
 
 // ============================================
 // AUDIT EVENT ENRICHMENT

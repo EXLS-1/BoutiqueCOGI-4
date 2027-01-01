@@ -2,8 +2,8 @@
 // AUDIT DATA REDACTION (pur — sans dépendance serveur)
 // ============================================
 
-import { REDACTED_FIELDS } from "../domain/audit.types";
-import { MAX_REDACTION_DEPTH, REDACTED_VALUE } from "../domain/audit.constants";
+import { REDACTED_FIELDS } from "../../../audit/audit.types";
+import { MAX_REDACTION_DEPTH, REDACTED_VALUE } from "../../../audit/audit.constants";
 
 const REDACTED_SET = new Set<string>(REDACTED_FIELDS.map((f) => f.toLowerCase()));
 const EXACT_REDACTED = new Set<string>(["pin", "otp", "mfa", "totp", "cvv", "cvc", "ssn", "token", "secret", "cookie", "session"]);
