@@ -1,11 +1,13 @@
 import "server-only";
 
-import { createHash, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { db } from "@/prisma/db";
-import type { AuditJsonValue } from "@/lib/audit/auditlog-types";
+import type { AuditJsonValue } from "@/lib/audit/audit.types";
+import { AUDIT_HASH_VERSION, AUDIT_STREAM_ID, OUTBOX_MAX_ATTEMPTS } from "@/lib/audit/audit.constants";
+import { computeAuditHash } from "@/lib/security/audit/server/audit.hash";
+import { redactSensitiveData } from "@/lib/security/audit/server/audit.redaction";
 
-const AUDIT_STREAM_ID = "audit-global";
-const DEFAULT_MAX_ATTEMPTS = 8;
+const DEFAULT_MAX_ATTEMPTS = OUTBOX_MAX_ATTEMPTS;
 const DEFAULT_LOCK_SECONDS = 60;
 
 type AuditOutboxRow = {
@@ -53,34 +55,6 @@ function normalizeError(error: unknown): string {
   }
 }
 
-function stableStringify(value: unknown): string {
-  if (value === null || typeof value !== "object") {
-    return JSON.stringify(value) ?? "null";
-  }
-  if (Array.isArray(value)) {
-    return `[${value.map((item) => stableStringify(item)).join(",")}]`;
-  }
-  const record = value as Record<string, unknown>;
-  return `{${Object.keys(record)
-    .sort()
-    .map((key) => `${JSON.stringify(key)}:${stableStringify(record[key])}`)
-    .join(",")}}`;
-}
-
-function hashAuditEvent(
-  row: AuditOutboxRow,
-  previousHash: string | null,
-): string {
-  const hashPayload = stableStringify({
-    eventId: row.eventId ?? row.id,
-    eventType: row.eventType,
-    schemaVersion: row.schemaVersion,
-    payload: row.payload,
-    previousHash,
-  });
-  return createHash("sha256").update(hashPayload).digest("hex");
-}
-
 async function claimOutboxRows(
   limit: number,
   workerId: string,
@@ -105,7 +79,7 @@ async function claimOutboxRows(
       SET
         "lockedAt" = NOW(),
         "lockedBy" = ${workerId},
-        "lockedUntil" = ${lockExpiresAt},
+        "lockedUntil" = ${lockExpiresAt.toISOString()}::timestamptz,
         "attempts" = outbox."attempts" + 1
       FROM candidates
       WHERE outbox."id" = candidates.id
@@ -159,11 +133,13 @@ async function persistAuditEvent(row: AuditOutboxRow): Promise<void> {
     const payload = row.payload;
     const previousHash =
       typeof chainHead?.lastHash === "string" ? chainHead.lastHash : null;
-    const hash = hashAuditEvent(row, previousHash);
-    const createdAt =
-      typeof payload.createdAt === "string"
+    const requestedCreatedAt =
+      typeof payload.createdAt === "string" || payload.createdAt instanceof Date
         ? new Date(payload.createdAt)
         : new Date();
+    const createdAt = Number.isNaN(requestedCreatedAt.getTime())
+      ? new Date()
+      : requestedCreatedAt;
     const nextSequence =
       (chainHead?.sequence ?? BigInt(0)) + BigInt(1);
     const jsonPayload = JSON.parse(
@@ -171,54 +147,66 @@ async function persistAuditEvent(row: AuditOutboxRow): Promise<void> {
     ) as AuditJsonValue;
 
     const auditEventId = row.eventId ?? row.id;
-
-    await tx.orm.public.AuditLog.create({
+    const metadata = {
+      ...((payload.metadata as Record<string, AuditJsonValue> | null) ?? {}),
+      auditHashVersion: AUDIT_HASH_VERSION,
+      auditSchemaVersion: row.schemaVersion,
+    };
+    const rawSeverity = String(payload.severity ?? "INFO");
+    const severity = ["INFO", "LOW", "WARNING", "ERROR", "CRITICAL"].includes(rawSeverity)
+      ? rawSeverity as "INFO" | "LOW" | "WARNING" | "ERROR" | "CRITICAL"
+      : "INFO";
+    const event = {
       id: auditEventId,
       createdAt,
-      action: String(payload.action ?? row.eventType),
-      entity: payload.entity == null ? null : String(payload.entity),
-      entityId: payload.entityId == null ? null : String(payload.entityId),
-      userId: payload.userId == null ? null : String(payload.userId),
-      actorId: payload.actorId == null ? null : String(payload.actorId),
-      actorType: payload.actorType == null ? null : String(payload.actorType),
-      actorName: payload.actorName == null ? null : String(payload.actorName),
-      actorEmail: payload.actorEmail == null ? null : String(payload.actorEmail),
-      impersonatedBy:
-        payload.impersonatedBy == null ? null : String(payload.impersonatedBy),
-      roleLevel:
-        typeof payload.roleLevel === "number" ? payload.roleLevel : 0,
+      action: String(payload.action ?? row.eventType).slice(0, 120),
+      entity: payload.entity == null ? null : String(payload.entity).slice(0, 60),
+      entityId: payload.entityId == null ? null : String(payload.entityId).slice(0, 120),
+      userId: payload.userId == null ? null : String(payload.userId).slice(0, 120),
+      actorId: payload.actorId == null ? "anonymous" : String(payload.actorId).slice(0, 120),
+      actorType: payload.actorType == null ? null : String(payload.actorType).slice(0, 40),
+      actorName: payload.actorName == null ? null : String(payload.actorName).slice(0, 255),
+      actorEmail: payload.actorEmail == null ? null : String(payload.actorEmail).slice(0, 255),
+      impersonatedBy: payload.impersonatedBy == null ? null : String(payload.impersonatedBy).slice(0, 120),
+      roleLevel: typeof payload.roleLevel === "number" && Number.isFinite(payload.roleLevel)
+        ? Math.min(8, Math.max(0, Math.floor(payload.roleLevel)))
+        : 0,
       oldValue: (payload.oldValue as AuditJsonValue) ?? null,
       newValue: (payload.newValue as AuditJsonValue) ?? null,
-      metadata: (payload.metadata as AuditJsonValue) ?? null,
+      metadata: metadata as AuditJsonValue,
       payload: jsonPayload,
-      ipAddress: payload.ipAddress == null ? null : String(payload.ipAddress),
-      userAgent: payload.userAgent == null ? null : String(payload.userAgent),
-      sessionId: payload.sessionId == null ? null : String(payload.sessionId),
-      traceId: payload.traceId == null ? null : String(payload.traceId),
-      correlationId:
-        payload.correlationId == null ? null : String(payload.correlationId),
-      requestPath:
-        payload.requestPath == null ? null : String(payload.requestPath),
-      requestMethod:
-        payload.requestMethod == null ? null : String(payload.requestMethod),
-      browser: payload.browser == null ? null : String(payload.browser),
-      os: payload.os == null ? null : String(payload.os),
-      device: payload.device == null ? null : String(payload.device),
-      severity: payload.severity as
-        | "INFO"
-        | "LOW"
-        | "WARNING"
-        | "ERROR"
-        | "CRITICAL",
-      status: payload.status == null ? null : String(payload.status),
+      ipAddress: payload.ipAddress == null ? null : String(payload.ipAddress).slice(0, 45),
+      userAgent: payload.userAgent == null ? null : String(payload.userAgent).slice(0, 2000),
+      sessionId: payload.sessionId == null ? null : String(payload.sessionId).slice(0, 120),
+      traceId: payload.traceId == null ? null : String(payload.traceId).slice(0, 120),
+      correlationId: payload.correlationId == null ? null : String(payload.correlationId).slice(0, 120),
+      requestPath: payload.requestPath == null ? null : String(payload.requestPath).slice(0, 500),
+      requestMethod: payload.requestMethod == null ? null : String(payload.requestMethod).slice(0, 10),
+      browser: payload.browser == null ? null : String(payload.browser).slice(0, 120),
+      os: payload.os == null ? null : String(payload.os).slice(0, 120),
+      device: payload.device == null ? null : String(payload.device).slice(0, 120),
+      severity,
+      status: payload.status == null ? null : String(payload.status).slice(0, 20),
       success: typeof payload.success === "boolean" ? payload.success : null,
-      error: payload.error == null ? null : String(payload.error),
-      errorCode:
-        payload.errorCode == null ? null : String(payload.errorCode),
-      reason: payload.reason == null ? null : String(payload.reason),
-      details: payload.details == null ? null : String(payload.details),
-      duration:
-        typeof payload.duration === "number" ? payload.duration : null,
+      error: payload.error == null ? null : String(payload.error).slice(0, 2000),
+      errorCode: payload.errorCode == null ? null : String(payload.errorCode).slice(0, 60),
+      reason: payload.reason == null ? null : String(payload.reason).slice(0, 2000),
+      details: payload.details == null ? null : String(payload.details).slice(0, 2000),
+      duration: typeof payload.duration === "number" && Number.isFinite(payload.duration)
+        ? Math.min(2_147_483_647, Math.max(0, Math.floor(payload.duration)))
+        : null,
+    };
+    const hash = computeAuditHash({
+      ...event,
+      streamId: AUDIT_STREAM_ID,
+      sequence: nextSequence,
+      previousHash,
+    });
+
+    await tx.orm.public.AuditLog.create({
+      ...event,
+      streamId: AUDIT_STREAM_ID,
+      sequence: nextSequence,
       hash,
       previousHash,
     });
@@ -314,11 +302,15 @@ export async function processAuditOutbox(
   return result;
 }
 
-export async function enqueueAuditOutbox(
+type AuditOutboxTransaction = Pick<typeof db, "orm">;
+
+export async function enqueueAuditOutboxInTransaction(
+  tx: AuditOutboxTransaction,
   eventId: string,
   eventType: string,
   payload: Record<string, unknown>,
-): Promise<void> {
+  schemaVersion = 1,
+) {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(eventId)) {
     throw new Error("Audit outbox eventId must be a valid UUID.");
   }
@@ -343,17 +335,35 @@ export async function enqueueAuditOutbox(
     throw new Error("Audit outbox payload exceeds the 64 KB limit.");
   }
 
-  await db.orm.public.AuditOutbox.where({ eventId }).upsert({
+  const redactedPayload = redactSensitiveData(JSON.parse(serializedPayload));
+  if (!redactedPayload || typeof redactedPayload !== "object" || Array.isArray(redactedPayload)) {
+    throw new Error("Audit outbox payload must remain a JSON object after redaction.");
+  }
+  const safeSerializedPayload = JSON.stringify(redactedPayload);
+  if (Buffer.byteLength(safeSerializedPayload, "utf8") > 64 * 1024) {
+    throw new Error("Redacted audit outbox payload exceeds the 64 KB limit.");
+  }
+
+  return tx.orm.public.AuditOutbox.where({ eventId }).upsert({
     create: {
       eventId,
       eventType: normalizedEventType,
-      schemaVersion: 1,
-      payload: JSON.parse(serializedPayload) as AuditJsonValue,
+      schemaVersion,
+      payload: JSON.parse(safeSerializedPayload) as AuditJsonValue,
       attempts: 0,
       nextAttemptAt: new Date(),
     },
     // Re-enqueueing the same stable event id must not rewrite its evidence.
     update: { eventId },
   });
+}
+
+/** Enqueue an event outside a business transaction when eventual delivery is acceptable. */
+export async function enqueueAuditOutbox(
+  eventId: string,
+  eventType: string,
+  payload: Record<string, unknown>,
+): Promise<void> {
+  await db.transaction((tx) => enqueueAuditOutboxInTransaction(tx, eventId, eventType, payload));
 }
 

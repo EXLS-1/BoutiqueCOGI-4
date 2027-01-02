@@ -28,9 +28,9 @@ import { AuditLogStatsCards } from "@/components/auditlog/audit-log-stats-cards"
 
 // ─── Metadata SEO ──────────────────────────
 export const metadata: Metadata = {
-  title: "Journaux d'Audit — Administration | Boutique Cogi",
+  title: "Journal des événements (AuditLog) — Administration | Boutique Cogi",
   description:
-    "Consultez l'historique complet des actions effectuées sur la plateforme : authentification, gestion des produits, commandes, paiements et modifications critiques.",
+    "Consultez les événements applicatifs horodatés. Les missions et rapports d'audit de conformité sont un processus distinct.",
   robots: { index: false, follow: false }, // Page admin : ne pas indexer
 };
 
@@ -76,10 +76,10 @@ export default async function AuditLogPage() {
           </div>
           <div>
             <h1 className="text-3xl font-bold tracking-tight text-slate-900">
-              Journaux d&apos;Audit
+              Journal des événements (AuditLog)
             </h1>
             <p className="text-sm text-slate-500">
-              Historique complet des actions système — Connecté en tant que{" "}
+              Événements applicatifs horodatés — connecté en tant que{" "}
               <span className="font-medium text-slate-700">
                 {user.name ?? user.email}
               </span>{" "}

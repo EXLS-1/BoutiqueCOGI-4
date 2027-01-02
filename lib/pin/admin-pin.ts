@@ -1,9 +1,9 @@
 import "server-only";
 
 import { randomBytes, scrypt, timingSafeEqual } from "node:crypto";
-import { generateUUIDv7 } from "@/lib/utils/uuid";
 import { redisHelpers } from "@/lib/redis/redis";
 import { db } from "@/prisma/db";
+import { enqueueAuditEvent } from "@/lib/security/audit/outbox/outbox.service";
 import { isValidPinFormat } from "./pin-policy";
 
 const SCRYPT_KEY_LENGTH = 64;
@@ -74,9 +74,11 @@ async function writePinAudit(params: {
   status: "ATTEMPT" | "SUCCESS" | "FAILURE";
   purpose?: string;
 }): Promise<void> {
-  await db.orm.public.AuditLog.create({
-    id: generateUUIDv7(),
+  await db.transaction((tx) => enqueueAuditEvent(tx, {
+    eventType: params.action,
     userId: params.userId,
+    actorId: params.userId,
+    actorType: "user",
     roleLevel: params.roleLevel,
     action: params.action,
     entity: "SECURITY",
@@ -85,10 +87,10 @@ async function writePinAudit(params: {
     details: "Événement de vérification du PIN individuel.",
     metadata: {
       purpose: params.purpose ?? null,
-      status: params.status,
+      auditResult: params.status,
     },
-    status: params.status,
-  });
+    status: params.status === "SUCCESS" ? "SUCCESS" : "FAILED",
+  }));
 }
 
 export async function getPinInfo(userId: string): Promise<PinPublicInfo> {
@@ -120,16 +122,18 @@ export async function setAdminPin(
       await tx.orm.public.UserSecurity.create({ userId, adminPinHash });
     }
 
-    await tx.orm.public.AuditLog.create({
-      id: generateUUIDv7(),
+    await enqueueAuditEvent(tx, {
+      eventType: "USER_STEP_UP_PIN_CHANGED",
       userId,
+      actorId: userId,
+      actorType: "user",
       roleLevel,
       action: "USER_STEP_UP_PIN_CHANGED",
       entity: "SECURITY",
       entityId: userId,
       severity: "WARNING",
       details: "PIN individuel de confirmation modifié.",
-      metadata: { status: "SUCCESS" },
+      metadata: { auditResult: "SUCCESS" },
       status: "SUCCESS",
     });
   });

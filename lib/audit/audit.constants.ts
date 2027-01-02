@@ -27,9 +27,11 @@ export const AUDIT_HASH_DOMAIN = "boutiquecogi:audit:sha256:v1";
 
 /** Taille de page par défaut pour les requêtes d'audit. */
 export const AUDIT_DEFAULT_PAGE_SIZE = 50;
+export const DEFAULT_PAGE_SIZE = AUDIT_DEFAULT_PAGE_SIZE;
 
 /** Taille maximale autorisée par page (protection contre les abus). */
 export const AUDIT_MAX_PAGE_SIZE = 500;
+export const MAX_PAGE_SIZE = AUDIT_MAX_PAGE_SIZE;
 
 /** Taille de lot pour le traitement par batch. */
 export const AUDIT_BATCH_SIZE = 100;

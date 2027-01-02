@@ -7,13 +7,15 @@
 import {
   Dialog,
   DialogContent,
-  
+  DialogClose,
+  DialogDescription,
   DialogTitle,
 } from "@radix-ui/react-dialog";
 import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import type { AuditLogRecord } from "@/lib/audit/auditlog-types";
+import { X } from "lucide-react";
 
 interface AuditLogDetailsProps {
   log: AuditLogRecord;
@@ -24,10 +26,21 @@ export function AuditLogDetails({ log, onClose }: AuditLogDetailsProps) {
   return (
     <Dialog open={true} onOpenChange={() => onClose()}>
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto bg-cyan-100 text-cyan-500">
-        <DialogTitle className="flex items-center gap-2">
-            Détails du Log d&apos;Audit
+        <DialogTitle asChild>
+          <h1 className="flex items-center gap-2">
+            Entrée du journal AuditLog
             <Badge variant="outline">{log.severity ?? "INFO"}</Badge>
-          </DialogTitle>
+          </h1>
+        </DialogTitle>
+        <DialogDescription className="sr-only">
+          Événement technique horodaté; cette entrée n&apos;est pas une mission d&apos;audit.
+        </DialogDescription>
+        <DialogClose
+          aria-label="Fermer les détails de l&apos;entrée AuditLog"
+          className="absolute right-4 top-4 rounded-sm p-2 text-slate-600 hover:bg-cyan-50 focus-visible:outline focus-visible:outline-offset-2"
+        >
+          <X aria-hidden="true" className="h-4 w-4" />
+        </DialogClose>
 
         <div className="space-y-6">
           {/* Informations générales */}
@@ -39,10 +52,14 @@ export function AuditLogDetails({ log, onClose }: AuditLogDetailsProps) {
               </p>
             </div>
             <div>
-              <label className="text-sm font-medium text-slate-500">Utilisateur</label>
+              <label className="text-sm font-medium text-slate-500">Acteur au moment de l&apos;action</label>
               <p className="text-cyan-400">
-                {log.userId || log.actorId || "Système"}
+                {log.actorName || log.actorEmail || log.actorId || "Système"}
               </p>
+            </div>
+            <div>
+              <label className="text-sm font-medium text-slate-500">Compte concerné</label>
+              <p className="text-cyan-400">{log.userId || "Aucun compte utilisateur"}</p>
             </div>
             <div>
               <label className="text-sm font-medium text-slate-500">Action</label>
@@ -65,6 +82,36 @@ export function AuditLogDetails({ log, onClose }: AuditLogDetailsProps) {
             </div>
           </div>
 
+          <div className="border-t pt-4">
+            <h3 className="mb-2 text-sm font-semibold text-slate-500">Traçabilité</h3>
+            <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
+              <div>
+                <dt className="text-slate-500">Identifiant d&apos;événement</dt>
+                <dd className="break-all font-mono">{log.id}</dd>
+              </div>
+              <div>
+                <dt className="text-slate-500">Flux / séquence</dt>
+                <dd className="break-all font-mono">{log.streamId} / {log.sequence ?? "N/A"}</dd>
+              </div>
+              <div>
+                <dt className="text-slate-500">Hash de l&apos;événement</dt>
+                <dd className="break-all font-mono">{log.hash || "Non calculé"}</dd>
+              </div>
+              <div>
+                <dt className="text-slate-500">Événement précédent</dt>
+                <dd className="break-all font-mono">{log.previousHash || "Aucun"}</dd>
+              </div>
+              <div>
+                <dt className="text-slate-500">Trace / corrélation</dt>
+                <dd className="break-all font-mono">{log.traceId || log.correlationId || "N/A"}</dd>
+              </div>
+              <div>
+                <dt className="text-slate-500">Requête</dt>
+                <dd className="wrap-break-word">{log.requestMethod || ""} {log.requestPath || "N/A"}</dd>
+              </div>
+            </dl>
+          </div>
+
           {/* Détails techniques */}
           <div className="border-t pt-4">
             <h3 className="mb-2 text-sm font-semibold text-slate-500">Informations techniques</h3>
@@ -79,7 +126,7 @@ export function AuditLogDetails({ log, onClose }: AuditLogDetailsProps) {
               </div>
               <div className="sm:col-span-2">
                 <dt className="text-slate-500">Navigateur / appareil</dt>
-                <dd className="break-words">{log.userAgent || "N/A"}</dd>
+                <dd className="wrap-break-word">{log.userAgent || "N/A"}</dd>
               </div>
             </dl>
           </div>

@@ -11,9 +11,11 @@ import type {
   AuditLogQuery,
   AuditLogFilter,
   AuditLogStats,
+  AuditLogRecord,
   AuditSeverity,
 } from "@/lib/audit/auditlog-types";
 import {
+  AUDIT_STREAM_ID,
   AUDIT_DEFAULT_LIMIT,
   AUDIT_MAX_LIMIT,
   AUDIT_RETENTION_DAYS,
@@ -59,6 +61,8 @@ export interface AuditCreateInput {
   userId: string | null;
   actorId: string;
   actorType: ActorType;
+  actorName: string | null;
+  actorEmail: string | null;
   impersonatedBy: string | null;
   roleLevel: number;
   oldValue: JsonValue;
@@ -68,6 +72,9 @@ export interface AuditCreateInput {
   userAgent: string | null;
   sessionId: string | null;
   traceId: string;
+  correlationId: string | null;
+  requestPath: string | null;
+  requestMethod: string | null;
   reason: string | null;
   status: "FAILED" | "SUCCESS";
   success: boolean;
@@ -85,6 +92,8 @@ export interface LogAuditInput {
   userId?: string;
   actorId?: string;
   actorType?: string;
+  actorName?: string;
+  actorEmail?: string;
   impersonatedBy?: string;
   roleLevel?: number;
   severity?: AuditSeverity;
@@ -96,6 +105,9 @@ export interface LogAuditInput {
   userAgent?: string;
   sessionId?: string;
   traceId?: string;
+  correlationId?: string;
+  requestPath?: string;
+  requestMethod?: string;
   details?: string;
   metadata?: Record<string, unknown>;
   duration?: number;
@@ -131,6 +143,51 @@ function toJsonValue(value: unknown): JsonValue {
     return result;
   }
   return String(value);
+}
+
+function toAuditLogRecord(value: unknown): AuditLogRecord {
+  const row = value as Record<string, unknown>;
+  return {
+    ...row,
+    id: String(row.id),
+    createdAt: row.createdAt instanceof Date ? row.createdAt.toISOString() : String(row.createdAt),
+    action: String(row.action ?? ""),
+    entity: typeof row.entity === "string" ? row.entity : null,
+    entityId: typeof row.entityId === "string" ? row.entityId : null,
+    userId: typeof row.userId === "string" ? row.userId : null,
+    actorId: typeof row.actorId === "string" ? row.actorId : null,
+    actorType: typeof row.actorType === "string" ? row.actorType : null,
+    actorName: typeof row.actorName === "string" ? row.actorName : null,
+    actorEmail: typeof row.actorEmail === "string" ? row.actorEmail : null,
+    impersonatedBy: typeof row.impersonatedBy === "string" ? row.impersonatedBy : null,
+    roleLevel: typeof row.roleLevel === "number" ? row.roleLevel : null,
+    oldValue: toJsonValue(row.oldValue),
+    newValue: toJsonValue(row.newValue),
+    metadata: toJsonValue(row.metadata),
+    payload: toJsonValue(row.payload),
+    ipAddress: typeof row.ipAddress === "string" ? row.ipAddress : null,
+    userAgent: typeof row.userAgent === "string" ? row.userAgent : null,
+    sessionId: typeof row.sessionId === "string" ? row.sessionId : null,
+    traceId: typeof row.traceId === "string" ? row.traceId : null,
+    correlationId: typeof row.correlationId === "string" ? row.correlationId : null,
+    requestPath: typeof row.requestPath === "string" ? row.requestPath : null,
+    requestMethod: typeof row.requestMethod === "string" ? row.requestMethod : null,
+    browser: typeof row.browser === "string" ? row.browser : null,
+    os: typeof row.os === "string" ? row.os : null,
+    device: typeof row.device === "string" ? row.device : null,
+    severity: String(row.severity ?? "INFO") as AuditSeverity,
+    status: typeof row.status === "string" ? row.status : null,
+    success: typeof row.success === "boolean" ? row.success : null,
+    error: typeof row.error === "string" ? row.error : null,
+    errorCode: typeof row.errorCode === "string" ? row.errorCode : null,
+    reason: typeof row.reason === "string" ? row.reason : null,
+    details: typeof row.details === "string" ? row.details : null,
+    duration: typeof row.duration === "number" ? row.duration : null,
+    streamId: String(row.streamId ?? AUDIT_STREAM_ID),
+    sequence: row.sequence == null ? null : String(row.sequence),
+    hash: typeof row.hash === "string" ? row.hash : null,
+    previousHash: typeof row.previousHash === "string" ? row.previousHash : null,
+  } as AuditLogRecord;
 }
 
 // ─────────────────────────────────────────────
@@ -403,6 +460,8 @@ function sanitizeMetadata(metadata?: Record<string, unknown>): Record<string, Js
 interface ResolvedActor {
   id: string;
   level: number;
+  name: string | null;
+  email: string | null;
 }
 
 async function resolveCurrentActor(): Promise<ResolvedActor | null> {
@@ -420,7 +479,14 @@ async function resolveCurrentActor(): Promise<ResolvedActor | null> {
       const level = Number.isFinite(parsed)
         ? Math.min(8, Math.max(0, Math.floor(parsed)))
         : 7;
-      return { id: clerkUser.id.trim(), level };
+      const email =
+        clerkUser.emailAddresses.find((address) => address.id === clerkUser.primaryEmailAddressId)
+          ?.emailAddress ?? clerkUser.emailAddresses[0]?.emailAddress ?? null;
+      const name =
+        [clerkUser.firstName, clerkUser.lastName].filter(Boolean).join(" ").trim() ||
+        clerkUser.username ||
+        null;
+      return { id: clerkUser.id.trim(), level, name, email };
     }
   } catch (clerkError) {
     console.warn("[audit] Clerk indisponible, tentative fallback RBAC:", clerkError);
@@ -430,12 +496,21 @@ async function resolveCurrentActor(): Promise<ResolvedActor | null> {
     const rbacData = await getCurrentUserWithRole();
     if (rbacData?.user?.id) {
       assertValidUserId(rbacData.user.id);
+      const userSnapshot = rbacData.user as typeof rbacData.user & {
+        name?: unknown;
+        email?: unknown;
+      };
       const level =
         typeof rbacData.user.level === "number" &&
         Number.isFinite(rbacData.user.level)
           ? rbacData.user.level
           : 0;
-      return { id: rbacData.user.id.trim(), level };
+      return {
+        id: rbacData.user.id.trim(),
+        level,
+        name: typeof userSnapshot.name === "string" ? userSnapshot.name : null,
+        email: typeof userSnapshot.email === "string" ? userSnapshot.email : null,
+      };
     }
   } catch (rbacError) {
     console.warn("[audit] Fallback RBAC indisponible:", rbacError);
@@ -517,6 +592,8 @@ export async function logAudit(data: LogAuditInput): Promise<void> {
       userId: effectiveUserId,
       actorId: effectiveActorId ?? "anonymous",
       actorType,
+      actorName: data.actorName?.trim().slice(0, 255) || resolvedActor?.name || null,
+      actorEmail: data.actorEmail?.trim().slice(0, 255) || resolvedActor?.email || null,
       impersonatedBy: data.impersonatedBy ?? null,
       roleLevel: effectiveRoleLevel,
       oldValue: sanitizePayload(data.oldValue, AUDIT_MAX_PAYLOAD_SIZE),
@@ -526,6 +603,9 @@ export async function logAudit(data: LogAuditInput): Promise<void> {
       userAgent: data.userAgent ? redactErrorText(data.userAgent).slice(0, 2000) : null,
       sessionId: data.sessionId?.slice(0, 120) ?? null,
       traceId,
+      correlationId: data.correlationId?.trim().slice(0, 120) ?? null,
+      requestPath: data.requestPath?.trim().slice(0, 500) ?? null,
+      requestMethod: data.requestMethod?.trim().slice(0, 10) ?? null,
       reason: data.reason ? redactErrorText(data.reason).slice(0, 2000) : null,
       status: data.success === false ? "FAILED" : "SUCCESS",
       success: data.success ?? true,
@@ -600,13 +680,15 @@ export async function getAuditLogs(
       ? (query.orderDirection as OrderDirection)
       : "desc";
 
-    if (filter.startDate && Number.isNaN(filter.startDate.getTime())) {
+    const startDate = filter.startDate ? new Date(filter.startDate) : undefined;
+    const endDate = filter.endDate ? new Date(filter.endDate) : undefined;
+    if (startDate && Number.isNaN(startDate.getTime())) {
       throw new Error("Date de début invalide.");
     }
-    if (filter.endDate && Number.isNaN(filter.endDate.getTime())) {
+    if (endDate && Number.isNaN(endDate.getTime())) {
       throw new Error("Date de fin invalide.");
     }
-    if (filter.startDate && filter.endDate && filter.startDate > filter.endDate) {
+    if (startDate && endDate && startDate > endDate) {
       throw new Error("La date de début doit précéder la date de fin.");
     }
 
@@ -634,11 +716,11 @@ export async function getAuditLogs(
         collection = collection.where({ [field]: value });
       }
     }
-    if (filter.startDate) {
-      collection = collection.where((audit: any) => audit.createdAt.gte(filter.startDate));
+    if (startDate) {
+      collection = collection.where((audit: any) => audit.createdAt.gte(startDate));
     }
-    if (filter.endDate) {
-      collection = collection.where((audit: any) => audit.createdAt.lte(filter.endDate));
+    if (endDate) {
+      collection = collection.where((audit: any) => audit.createdAt.lte(endDate));
     }
     if (filter.search?.trim()) {
       const pattern = `%${filter.search.trim().slice(0, 200).replace(/[\\%_]/g, "\\$&")}%`;
@@ -684,7 +766,7 @@ export async function getAuditLogs(
     const total = Number(countResult.total ?? 0);
 
     return {
-      logs,
+      logs: (logs as unknown[]).map(toAuditLogRecord),
       total,
       page,
       limit,
@@ -729,7 +811,7 @@ export async function getAuditStats(days = 30): Promise<AuditLogStats> {
           to_char(date_trunc('day', "createdAt"), 'YYYY-MM-DD') AS "date",
           COUNT(*)::int4 AS "count"
         FROM "public"."audit_log"
-        WHERE "createdAt" >= ${startDate}
+        WHERE "createdAt" >= ${startDate.toISOString()}::timestamptz
         GROUP BY date_trunc('day', "createdAt")
         ORDER BY date_trunc('day', "createdAt")
       `.returnsRow({ date: "pg/text@1", count: "pg/int4@1" }).build(),
@@ -767,6 +849,6 @@ export async function cleanupOldAuditLogs(
 ): Promise<{ archived: number; deleted: number }> {
   clampInt(retentionDays, AUDIT_RETENTION_DAYS, 1, MAX_RETENTION_DAYS);
   throw new Error(
-    "Audit retention is disabled: the Prisma contract has no archive model or chain-aware purge workflow."
+    "Audit retention is disabled until chain-aware archive verification and an approved purge workflow are implemented."
   );
 }

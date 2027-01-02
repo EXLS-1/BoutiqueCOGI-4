@@ -24,6 +24,7 @@ import {
   requireAdminRoleActor,
 } from "@/lib/rbac/server-auth";
 import { assertAdminPinForAction } from "@/lib/pin/admin-pin";
+import { enqueueAuditEvent } from "@/lib/security/audit/outbox/outbox.service";
 import {
   MANAGED_ROLES_2_TO_6,
   isManagedRole2To6,
@@ -46,7 +47,7 @@ function formatError(err: unknown): string {
 }
 
 async function writeRbacAuditLog(
-  auditClient: typeof db.orm.public.AuditLog,
+  tx: Pick<typeof db, "orm">,
   params: {
   actor: AdminActorDTO;
   action: string;
@@ -58,23 +59,26 @@ async function writeRbacAuditLog(
   reason?: string | null;
   },
 ): Promise<void> {
-  await auditClient.create({
-    userId: params.actor.id,
+  await enqueueAuditEvent(tx, {
+    eventType: params.action,
+    actorId: params.actor.id,
+    userId: params.targetId ?? params.actor.id,
+    actorType: "user",
+    actorName: params.actor.name ?? params.actor.username ?? params.actor.email ?? undefined,
+    actorEmail: params.actor.email ?? undefined,
     roleLevel: params.actor.level,
     action: params.action,
-    actorName: params.actor.name ?? params.actor.username ?? params.actor.email,
-    actorEmail: params.actor.email,
     severity: params.severity ?? "INFO",
     entity: "RBAC",
-    entityId: params.targetId ?? null,
-    oldValue: params.oldValue ? JSON.stringify(params.oldValue) : null,
-    newValue: params.newValue ? JSON.stringify(params.newValue) : null,
+    entityId: params.targetId ?? undefined,
+    oldValue: params.oldValue ?? null,
+    newValue: params.newValue ?? null,
     metadata: {
       actorRole: params.actor.role,
       targetType: params.targetType,
+      reason: params.reason ?? null,
       source: "app/admin/role",
     },
-    reason: params.reason ?? null,
     status: "SUCCESS",
   });
 }
@@ -176,7 +180,7 @@ export async function initializeRbacFromContractAction(input: {
         }
       }
 
-      await writeRbacAuditLog(tx.orm.public.AuditLog, {
+      await writeRbacAuditLog(tx, {
         actor,
         action: "RBAC_INITIALIZED_FROM_CONTRACT",
         targetType: "RoleConfig",
@@ -308,7 +312,7 @@ export async function assignRoleAction(
           lastVerifiedAt: now,
         });
       }
-      await writeRbacAuditLog(tx.orm.public.AuditLog, {
+      await writeRbacAuditLog(tx, {
         actor,
         action: "RBAC_ROLE_ASSIGNED",
         targetId: parsed.targetUserId,
@@ -400,7 +404,7 @@ export async function verifyRoleAssignmentAction(
           lastVerifiedAt: now,
         });
       }
-      await writeRbacAuditLog(tx.orm.public.AuditLog, {
+      await writeRbacAuditLog(tx, {
         actor,
         action: "RBAC_ROLE_VERIFIED",
         targetId: parsed.targetUserId,
@@ -506,7 +510,7 @@ export async function blockRoleAssignmentAction(
           blockedUntil: blockedUntilDate,
         });
       }
-      await writeRbacAuditLog(tx.orm.public.AuditLog, {
+      await writeRbacAuditLog(tx, {
         actor,
         action: "RBAC_ASSIGNMENT_BLOCKED",
         targetId: parsed.targetUserId,
@@ -575,7 +579,7 @@ export async function unblockRoleAssignmentAction(
         blockedUntil: null,
         lastVerifiedAt: new Date(),
       });
-      await writeRbacAuditLog(tx.orm.public.AuditLog, {
+      await writeRbacAuditLog(tx, {
         actor,
         action: "RBAC_ASSIGNMENT_UNBLOCKED",
         targetId: parsed.targetUserId,
@@ -650,7 +654,7 @@ export async function toggleRoleSystemAction(
         updatedBy: actor.id,
       });
 
-      await writeRbacAuditLog(tx.orm.public.AuditLog, {
+      await writeRbacAuditLog(tx, {
         actor,
         action: "RBAC_ROLE_CONFIG_SYSTEM_UPDATED",
         targetId: rc.id,
@@ -696,7 +700,7 @@ export async function toggleRoleActiveAction(
         updatedBy: actor.id,
       });
 
-      await writeRbacAuditLog(tx.orm.public.AuditLog, {
+      await writeRbacAuditLog(tx, {
         actor,
         action: "RBAC_ROLE_CONFIG_ACTIVE_UPDATED",
         targetId: rc.id,
@@ -752,7 +756,7 @@ export async function blockRoleConfigAction(
         updatedBy: actor.id,
       });
 
-      await writeRbacAuditLog(tx.orm.public.AuditLog, {
+      await writeRbacAuditLog(tx, {
         actor,
         action: "RBAC_ROLE_CONFIG_BLOCKED",
         targetId: rc.id,
@@ -801,7 +805,7 @@ export async function unblockRoleConfigAction(
         updatedBy: actor.id,
       });
 
-      await writeRbacAuditLog(tx.orm.public.AuditLog, {
+      await writeRbacAuditLog(tx, {
         actor,
         action: "RBAC_ROLE_CONFIG_UNBLOCKED",
         targetId: rc.id,
@@ -915,7 +919,7 @@ export async function toggleRolePermissionAction(
         permissions: nextJson,
         updatedBy: actor.id,
       });
-      await writeRbacAuditLog(tx.orm.public.AuditLog, {
+      await writeRbacAuditLog(tx, {
         actor,
         action: "RBAC_ROLE_PERMISSION_TOGGLED",
         targetType: "RolePermission",
@@ -985,7 +989,7 @@ export async function toggleRoleRestrictionAction(
         updatedBy: actor.id,
       });
 
-      await writeRbacAuditLog(tx.orm.public.AuditLog, {
+      await writeRbacAuditLog(tx, {
         actor,
         action: "RBAC_ROLE_RESTRICTION_TOGGLED",
         targetId: rc.id,
@@ -1141,7 +1145,7 @@ export async function upsertPermissionOverrideAction(
           expiresAt: expiresAtDate,
         });
       }
-      await writeRbacAuditLog(tx.orm.public.AuditLog, {
+      await writeRbacAuditLog(tx, {
         actor,
         action: "RBAC_PERMISSION_OVERRIDE_UPSERTED",
         targetId: parsed.targetUserId,
@@ -1207,7 +1211,7 @@ export async function revokePermissionOverrideAction(
 
       await tx.orm.public.PermissionOverride.where({ id: existing.id }).delete();
 
-      await writeRbacAuditLog(tx.orm.public.AuditLog, {
+      await writeRbacAuditLog(tx, {
         actor,
         action: "RBAC_PERMISSION_OVERRIDE_REVOKED",
         targetId: existing.id,

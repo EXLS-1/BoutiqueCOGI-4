@@ -2,8 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { actionRequireAuth } from "@/lib/auth/server";
-import { generateUUIDv7 } from "@/lib/utils/uuid";
 import { db } from "@/prisma/db";
+import { enqueueAuditEvent } from "@/lib/security/audit/outbox/outbox.service";
 import {
   assertAdminPinForAction,
   getPinInfo,
@@ -27,18 +27,20 @@ async function writePinConfigAudit(
   roleLevel: number,
   status: "ATTEMPT" | "FAILURE",
 ): Promise<void> {
-  await db.orm.public.AuditLog.create({
-    id: generateUUIDv7(),
+  await db.transaction((tx) => enqueueAuditEvent(tx, {
+    eventType: "USER_STEP_UP_PIN_CHANGE",
     userId,
+    actorId: userId,
+    actorType: "user",
     roleLevel,
     action: "USER_STEP_UP_PIN_CHANGE",
     entity: "SECURITY",
     entityId: userId,
     severity: "WARNING",
     details: "Modification du PIN individuel demandée.",
-    metadata: { status },
-    status,
-  });
+    metadata: { auditResult: status },
+    status: status === "FAILURE" ? "FAILED" : "PENDING",
+  }));
 }
 
 export async function createOrUpdatePinAction(

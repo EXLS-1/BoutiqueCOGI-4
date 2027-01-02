@@ -137,12 +137,11 @@ export async function recordAuditEventAction(
     const hdrs = await headers();
     const reqCtx = extractRequestContext(hdrs);
 
-    const outboxRow = await prisma.$transaction(async (tx) => {
+    const outboxRow = await db.transaction(async (tx) => {
       // Vérification optionnelle du catalogue si l'événement existe
-      const eventCatalog = await tx.auditEventType.findUnique({
-        where: { event: input.eventType },
-        select: { severity: true, minRoleLevelView: true },
-      });
+      const eventCatalog = await tx.orm.public.AuditEventType
+        .where({ event: input.eventType })
+        .first();
 
       const effectiveSeverity =
         (eventCatalog?.severity as z.infer<typeof SeverityEnum> | undefined) ?? input.severity;
@@ -155,7 +154,7 @@ export async function recordAuditEventAction(
         entityId: input.entityId,
         userId: input.targetUserId ?? userId,
         actorId: userId,
-        actorType: roleName,
+        actorType: 'user',
         actorName: fullName ?? undefined,
         actorEmail: primaryEmail ?? undefined,
         impersonatedBy: claimsMeta.impersonatedBy,

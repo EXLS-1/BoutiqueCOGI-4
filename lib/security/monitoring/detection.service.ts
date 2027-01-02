@@ -17,32 +17,30 @@ export async function evaluateBruteForce(
 
   if (count < 5) return { triggered: false, count };
 
-  const rule = await db.securityRule.findUnique({
-    where: { name: 'BRUTE_FORCE_DETECTION' },
-  });
+  const rule = await db.orm.public.SecurityRule
+    .where({ name: 'BRUTE_FORCE_DETECTION' })
+    .first();
   if (!rule || !rule.enabled) return { triggered: false, count };
 
-  const existingOpen = await prisma.securityAlert.findFirst({
-    where: {
-      ruleId: rule.id,
-      ipAddress: params.ipAddress,
-      status: { in: ['OPEN', 'ACKNOWLEDGED'] },
-    },
-  });
+  const existingOpen =
+    (await db.orm.public.SecurityAlert
+      .where({ ruleId: rule.id, ipAddress: params.ipAddress, status: 'OPEN' })
+      .first()) ??
+    (await db.orm.public.SecurityAlert
+      .where({ ruleId: rule.id, ipAddress: params.ipAddress, status: 'ACKNOWLEDGED' })
+      .first());
 
   if (existingOpen) return { triggered: true, alertId: existingOpen.id, count };
 
-  const alert = await db.securityAlert.create({
-    data: {
-      ruleId: rule.id,
-      status: 'OPEN',
-      severity: rule.severity,
-      title: `Tentatives de connexion répétées (${params.email})`,
-      description: `${count} échecs détectés en 5 minutes depuis ${params.ipAddress}.`,
-      ipAddress: params.ipAddress,
-      traceId: params.traceId ?? null,
-      evidence: { email: params.email, attempts: count },
-    },
+  const alert = await db.orm.public.SecurityAlert.create({
+    ruleId: rule.id,
+    status: 'OPEN',
+    severity: rule.severity,
+    title: `Tentatives de connexion répétées (${params.email})`,
+    description: `${count} échecs détectés en 5 minutes depuis ${params.ipAddress}.`,
+    ipAddress: params.ipAddress,
+    traceId: params.traceId ?? null,
+    evidence: { email: params.email, attempts: count },
   });
 
   return { triggered: true, alertId: alert.id, count };

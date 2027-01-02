@@ -1,0 +1,15 @@
+import {
+  AUDIT_STREAM_ID,
+  AUDIT_DEFAULT_PAGE_SIZE,
+  AUDIT_MAX_PAGE_SIZE,
+  AUDIT_DEFAULT_RETENTION_DAYS,
+  AUDIT_MAX_PAYLOAD_BYTES,
+  AUDIT_SANITIZE_FIELDS,
+} from '@/lib/audit/audit.constants';
+
+/** UI-facing aliases retained while the journal uses the shared audit domain constants. */
+export const AUDIT_DEFAULT_LIMIT = AUDIT_DEFAULT_PAGE_SIZE;
+export const AUDIT_MAX_LIMIT = AUDIT_MAX_PAGE_SIZE;
+export const AUDIT_RETENTION_DAYS = AUDIT_DEFAULT_RETENTION_DAYS;
+export const AUDIT_MAX_PAYLOAD_SIZE = AUDIT_MAX_PAYLOAD_BYTES;
+export { AUDIT_SANITIZE_FIELDS, AUDIT_STREAM_ID };

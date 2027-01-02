@@ -25,6 +25,7 @@ import { cache } from "react";
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { db } from "@/prisma/db";
 import { generateUUIDv7 } from "@/lib/utils/uuid";
+import { enqueueAuditEvent } from "@/lib/security/audit/outbox/outbox.service";
 import {
   hasClerkSecondFactor,
   isClerkMfaEnabled,
@@ -821,23 +822,27 @@ export async function logAudit(
   // Fire-and-forget via Prisma ORM 8 Postgres : ne bloque jamais le flux principal
   void (async () => {
     try {
-      await db.orm.public.AuditLog.create({
-        id: generateUUIDv7(),
+      await db.transaction((tx) => enqueueAuditEvent(tx, {
+        eventType: fullEntry.action,
         userId: resolvedUserId,
+        actorId: clerkUserId ?? resolvedUserId,
+        actorType: clerkUserId ? "user" : "anonymous",
         roleLevel,
         action: fullEntry.action,
-        actorName: fullEntry.actorName ?? null,
-        actorEmail: fullEntry.actorEmail ?? null,
+        actorName: fullEntry.actorName ?? undefined,
+        actorEmail: fullEntry.actorEmail ?? undefined,
         severity,
-        entity: fullEntry.resource,
-        entityId: fullEntry.resourceId ?? null,
-        details: fullEntry.details ?? null,
-        error: !fullEntry.success ? (fullEntry.details ?? null) : null,
-        reason: fullEntry.reason ?? null,
-        ipAddress: fullEntry.ip ?? null,
-        userAgent: fullEntry.userAgent ?? null,
-        sessionId,
-        status: fullEntry.success ? "SUCCESS" : "FAILURE",
+        entity: fullEntry.resource ?? undefined,
+        entityId: fullEntry.resourceId ?? undefined,
+        details: fullEntry.details ?? undefined,
+        error: !fullEntry.success ? (fullEntry.details ?? undefined) : undefined,
+        reason: fullEntry.reason ?? undefined,
+        requestContext: {
+          ipAddress: fullEntry.ip ?? undefined,
+          userAgent: fullEntry.userAgent ?? undefined,
+          sessionId: sessionId ?? undefined,
+        },
+        status: fullEntry.success ? "SUCCESS" : "FAILED",
         metadata: {
           role: fullEntry.role,
           targetType: fullEntry.resource,
@@ -847,7 +852,7 @@ export async function logAudit(
           timestamp: fullEntry.timestamp.toISOString(),
           ...(fullEntry.metadata ?? {}),
         },
-      });
+      }));
     } catch (err: unknown) {
       console.error("[AUDIT_LOG_ERROR]", err);
     }

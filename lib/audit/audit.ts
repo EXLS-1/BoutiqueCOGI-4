@@ -9,6 +9,7 @@
 
 import { type AuditSeverity as Severity, type AuditLogEntry } from "@/lib/audit/audit.types";
 import { ROLE_LEVELS } from "@/lib/rbac/rbac";
+import { enqueueAuditOutbox } from "@/server/service/audit-outbox-service";
 
 // ⚡ Pas de PrismaClient plus — on accède à la DB via
 // l'injection `db` fournie par le contexte server (Accelerate
@@ -56,46 +57,23 @@ function levelToNumber(level: keyof typeof ROLE_LEVELS | "GUEST"): number {
   return level === "GUEST" ? 8 : (levelNum ?? 8);
 }
 
-type AuditDb = {
-  orm: {
-    public: {
-      AuditLog: {
-        create(data: Record<string, unknown>): Promise<unknown>;
-      };
-    };
-  };
-};
-
 /**
- * persistCriticalEvent — lane ORM (Prisma ORM 8).
- * Utilise db.orm.public.AuditLog (modèle PascalCase).
- * Les champs nullables acceptent null directement.
+ * Persist a critical event through the canonical outbox and hash-chain worker.
  */
-async function persistCriticalEvent(entry: AuditLogEntry, db: AuditDb): Promise<void> {
-  const payload = {
-    rawSeverity: entry.severity,
-    actorLevel: entry.actorLevel,
-    hash: entry.hash,
-    previousHash: entry.previousHash,
-    correlationId: entry.correlationId,
-    requestPath: entry.requestPath,
-    requestMethod: entry.requestMethod,
-  };
-
-  await db.orm.public.AuditLog.create({
-    id: entry.id,
-    createdAt: new Date(entry.timestamp),
+async function persistCriticalEvent(entry: AuditLogEntry): Promise<void> {
+  await enqueueAuditOutbox(entry.id, entry.eventType, {
+    createdAt: entry.timestamp.toISOString(),
     action: entry.eventType,
     entity: entry.targetType ?? null,
     entityId: entry.targetId ?? null,
     userId: entry.actorId,
     actorId: entry.actorId,
     actorType: entry.actorLevel === "GUEST" ? "anonymous" : "user",
-    actorEmail: entry.actorEmail,
+    actorEmail: entry.actorEmail ?? null,
     roleLevel: levelToNumber(entry.actorLevel),
-    ipAddress: entry.ipAddress,
-    userAgent: entry.userAgent,
-    sessionId: entry.sessionId,
+    ipAddress: entry.ipAddress ?? null,
+    userAgent: entry.userAgent ?? null,
+    sessionId: entry.sessionId ?? null,
     requestPath: entry.requestPath,
     requestMethod: entry.requestMethod,
     correlationId: entry.correlationId,
@@ -103,9 +81,10 @@ async function persistCriticalEvent(entry: AuditLogEntry, db: AuditDb): Promise<
     status: "SUCCESS",
     success: true,
     metadata: entry.metadata,
-    payload,
-    hash: entry.hash,
-    previousHash: entry.previousHash,
+    details: {
+      sourceHash: entry.hash,
+      sourcePreviousHash: entry.previousHash,
+    },
   });
 }
 

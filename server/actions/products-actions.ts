@@ -9,6 +9,7 @@ import {
 } from "@/lib/products/publication";
 import { db } from "@/prisma/db";
 import { assertAdminPinForAction } from "@/lib/pin/admin-pin";
+import { enqueueAuditEvent } from "@/lib/security/audit/outbox/outbox.service";
 
 const productIdSchema = z.string().uuid("Identifiant de produit invalide.");
 
@@ -104,21 +105,24 @@ export async function publishProductAction(
           updatedBy: context.user.id,
         });
 
-        await tx.orm.public.AuditLog.create({
+        await enqueueAuditEvent(tx, {
+          eventType: approvalRequired ? "PRODUCT_SUBMITTED_FOR_APPROVAL" : "PRODUCT_PUBLISHED",
           userId: context.user.id,
+          actorId: context.user.id,
+          actorType: "user",
           roleLevel: context.level,
           action: approvalRequired ? "PRODUCT_SUBMITTED_FOR_APPROVAL" : "PRODUCT_PUBLISHED",
           entity: "PRODUCT",
           entityId: productId,
           severity: approvalRequired ? "WARNING" : "INFO",
-          oldValue: JSON.stringify({
+          oldValue: {
             status: product.status,
             isActive: product.isActive,
-          }),
-          newValue: JSON.stringify({
+          },
+          newValue: {
             status: nextStatus,
             isActive: !approvalRequired,
-          }),
+          },
           metadata: { source: "products:publish" },
           status: "SUCCESS",
         });
@@ -175,23 +179,26 @@ export async function archiveProductAction(
           updatedBy: context.user.id,
         });
 
-        await tx.orm.public.AuditLog.create({
+        await enqueueAuditEvent(tx, {
+          eventType: "PRODUCT_ARCHIVED",
           userId: context.user.id,
+          actorId: context.user.id,
+          actorType: "user",
           roleLevel: context.level,
           action: "PRODUCT_ARCHIVED",
           entity: "PRODUCT",
           entityId: productId,
           severity: "WARNING",
-          oldValue: JSON.stringify({
+          oldValue: {
             status: product.status,
             isActive: product.isActive,
             isArchived: product.isArchived,
-          }),
-          newValue: JSON.stringify({
+          },
+          newValue: {
             status: "ARCHIVED",
             isActive: false,
             isArchived: true,
-          }),
+          },
           metadata: { source: "products:archive" },
           status: "SUCCESS",
         });

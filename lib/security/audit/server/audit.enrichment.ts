@@ -127,7 +127,7 @@ export async function enrichAuditEvent(
           path = null;
         }
       }
-      enriched.requestPath = path?.slice(0, 500) ?? null;
+      enriched.requestPath = typeof path === "string" ? path.slice(0, 500) : null;
     }
     if (!input.requestMethod) {
       enriched.requestMethod = context.requestMethod ?? h?.get("x-http-method") ?? null;
@@ -138,8 +138,10 @@ export async function enrichAuditEvent(
   if (!input.traceId || !enriched.traceId) {
     const traceparent = h?.get("traceparent");
     const headerTrace = h?.get("x-trace-id") ?? traceparent?.split("-")[1] ?? null;
-    enriched.traceId =
-      (context.traceId ?? input.traceId ?? headerTrace ?? null)?.slice(0, 120) ?? null;
+    const traceId = [context.traceId, input.traceId, headerTrace].find(
+      (value): value is string => typeof value === "string" && value.length > 0,
+    );
+    enriched.traceId = traceId?.slice(0, 120) ?? null;
   }
   if (!input.correlationId) {
     enriched.correlationId =

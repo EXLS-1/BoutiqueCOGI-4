@@ -20,6 +20,7 @@
 import { generateUUIDv7 } from "@/lib/utils/uuid";
 import { getRedisClient, isRedisConfigured } from "@/lib/redis/redis";
 import { db } from "@/prisma/db";
+import { enqueueAuditEvent } from "@/lib/security/audit/outbox/outbox.service";
 import { getAuditLogs } from "@/server/service/auditlog-service";
 import { type NextRequest } from "next/server";
 import { headers } from "next/headers";
@@ -588,30 +589,50 @@ async function writeToRedisStream(entry: AuditLogEntry): Promise<void> {
  * This is a fallback for compliance and forensic investigation.
  */
 async function persistCriticalEvent(entry: AuditLogEntry): Promise<void> {
-  // Dynamic import to avoid circular dependencies and reduce startup time
-  await db.orm.public.AuditLog.create({
-    id: entry.id,
-    createdAt: new Date(entry.timestamp),
-    userId: entry.actorId,
+  const severity = entry.severity === Severity.HIGH
+    ? "ERROR"
+    : entry.severity === Severity.MEDIUM
+      ? "WARNING"
+      : entry.severity === Severity.CRITICAL
+        ? "CRITICAL"
+        : entry.severity === Severity.LOW
+          ? "LOW"
+          : "INFO";
+
+  await db.transaction((tx) => enqueueAuditEvent(tx, {
+    eventId: entry.id,
+    eventType: entry.eventType,
     action: entry.eventType,
-    entity: entry.targetType,
-    entityId: entry.targetId,
-    metadata: entry.metadata ? JSON.parse(JSON.stringify(entry.metadata)) : null,
-    ipAddress: entry.ipAddress,
-    userAgent: entry.userAgent,
-    sessionId: entry.sessionId,
-    status: entry.severity,
-    severity: entry.severity === Severity.HIGH ? "ERROR" : entry.severity === Severity.MEDIUM ? "WARNING" : entry.severity,
+    userId: entry.actorId ?? undefined,
+    actorId: entry.actorId ?? undefined,
+    actorType: entry.actorId ? "user" : "anonymous",
+    actorEmail: entry.actorEmail ?? undefined,
+    roleLevel: entry.actorLevel === "GUEST"
+      ? 8
+      : Number(entry.actorLevel.slice("LEVEL_".length)) || 8,
+    entity: entry.targetType ?? undefined,
+    entityId: entry.targetId ?? undefined,
+    severity,
+    status: "SUCCESS",
     details: JSON.stringify({
       actorLevel: entry.actorLevel,
-      actorEmail: entry.actorEmail,
       requestPath: entry.requestPath,
       requestMethod: entry.requestMethod,
       correlationId: entry.correlationId,
-      hash: entry.hash,
-      previousHash: entry.previousHash,
+      sourceHash: entry.hash,
+      sourcePreviousHash: entry.previousHash,
     }),
-  });
+    metadata: entry.metadata ?? undefined,
+    requestContext: {
+      ipAddress: entry.ipAddress ?? undefined,
+      userAgent: entry.userAgent ?? undefined,
+      sessionId: entry.sessionId ?? undefined,
+      traceId: entry.correlationId ?? undefined,
+      correlationId: entry.correlationId ?? undefined,
+      requestPath: entry.requestPath ?? undefined,
+      requestMethod: entry.requestMethod ?? undefined,
+    },
+  }));
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

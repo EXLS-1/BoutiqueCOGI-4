@@ -1,8 +1,12 @@
 import { generateUUIDv7 } from '@/lib/utils/uuid';
-import { db } from '@/prisma/db';
 import { redactSensitiveData } from '../server/audit.redaction';
+import type { AuditJsonValue } from '@/lib/audit/audit.types';
+import { db } from '@/prisma/db';
+import { enqueueAuditOutboxInTransaction } from '@/server/service/audit-outbox-service';
 
 export interface EnqueueAuditInput {
+  eventId?: string;
+  createdAt?: string;
   eventType: string;
   schemaVersion?: number;
   action: string;
@@ -17,6 +21,11 @@ export interface EnqueueAuditInput {
   roleLevel?: number;
   severity?: 'INFO' | 'LOW' | 'WARNING' | 'ERROR' | 'CRITICAL';
   status?: 'SUCCESS' | 'FAILED' | 'PENDING';
+  error?: string;
+  errorCode?: string;
+  reason?: string;
+  details?: string;
+  duration?: number;
   oldValue?: unknown;
   newValue?: unknown;
   metadata?: Record<string, unknown>;
@@ -33,26 +42,27 @@ export interface EnqueueAuditInput {
 }
 
 export async function enqueueAuditEvent(
-  tx: db.TransactionClient,
+  tx: Pick<typeof db, 'orm'>,
   input: EnqueueAuditInput,
 ) {
-  const eventId = generateUUIDv7();
+  const eventId = input.eventId ?? generateUUIDv7();
   const safePayload = redactSensitiveData({
     ...input,
+    createdAt: input.createdAt ?? new Date().toISOString(),
+    ...input.requestContext,
     oldValue: input.oldValue ?? null,
     newValue: input.newValue ?? null,
     metadata: input.metadata ?? {},
     payload: input.payload ?? {},
   });
 
-  return tx.auditOutbox.create({
-    data: {
-      eventId,
-      eventType: input.eventType,
-      schemaVersion: input.schemaVersion ?? 1,
-      payload: safePayload as db.InputJsonValue,
-      attempts: 0,
-      nextAttemptAt: new Date(),
+  return enqueueAuditOutboxInTransaction(
+    tx,
+    eventId,
+    input.eventType,
+    {
+      ...(safePayload as Record<string, unknown>),
     },
-  });
+    input.schemaVersion ?? 1,
+  );
 }
